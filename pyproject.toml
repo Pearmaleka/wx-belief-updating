@@ -8,6 +8,7 @@ dependencies = ["numpy", "scipy", "xarray", "zarr>=3", "gcsfs", "matplotlib"]
 [tool.ruff]
 line-length = 120
 src = ["src", "experiments"]
+extend-exclude = ["*.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]

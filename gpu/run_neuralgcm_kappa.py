@@ -74,17 +74,28 @@ def wb2_regridder(model):
     return horizontal_interpolation.ConservativeRegridder(model.data_coords.horizontal, target, skipna=True), lon, lat
 
 
+_JIT = {}
+
+
+def _compiled(model, name, steps, hours, last_only):
+    """One jitted, vmapped encode+unroll per configuration, reused for every init (compiles once)."""
+    key = (name, steps, hours, last_only)
+    if key not in _JIT:
+        def one(inputs, forcings, all_forcings, rng):
+            state = model.encode(inputs, forcings, rng)
+            _, pred = model.unroll(state, all_forcings, steps=steps, timedelta=np.timedelta64(hours, "h"),
+                                   start_with_input=True)
+            return jax.tree_util.tree_map(lambda x: x[-1], pred) if last_only else pred
+
+        _JIT[key] = jax.jit(jax.vmap(one, in_axes=(None, None, None, 0)))
+    return _JIT[key]
+
+
 def ensemble(model, inputs, forcings, all_forcings, keys, days, batch):
-    """Members from one initial state, vmapped over rng keys in chunks of `batch` (forcings persisted)."""
-
-    def one(key):
-        state = model.encode(inputs, forcings, key)
-        _, pred = model.unroll(state, all_forcings, steps=days + 1, timedelta=np.timedelta64(24, "h"),
-                               start_with_input=True)
-        return pred
-
-    run = jax.jit(jax.vmap(one))
-    parts = [jax.device_get(run(keys[i:i + batch])) for i in range(0, len(keys), batch)]
+    """Members from one initial state, in chunks of `batch` (forcings persisted from the init)."""
+    run = _compiled(model, "ens", days + 1, 24, False)
+    parts = [jax.device_get(run(inputs, forcings, all_forcings, keys[i:i + batch]))
+             for i in range(0, len(keys), batch)]
     return {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
 
 
@@ -110,13 +121,7 @@ def background(model, gcs, t, n=4, seed=0):
     forc = model.forcings_from_xarray(ds.isel(time=0))
     all_forc = model.forcings_from_xarray(ds.head(time=1))
     keys = jax.random.split(jax.random.key(10_000 + seed), n)
-
-    def one(key):
-        state = model.encode(inputs, forc, key)
-        _, pred = model.unroll(state, all_forc, steps=2, timedelta=np.timedelta64(12, "h"), start_with_input=True)
-        return jax.tree_util.tree_map(lambda x: x[1], pred)  # the 12 h state
-
-    preds = jax.vmap(one)(keys)
+    preds = jax.device_get(_compiled(model, "bg", 2, 12, True)(inputs, forc, all_forc, keys))  # the 12 h state
     return {k: np.asarray(v).mean(0) for k, v in preds.items() if k in model.input_variables}
 
 
