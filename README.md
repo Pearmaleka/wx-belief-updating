@@ -78,6 +78,10 @@ Deviations from the plan are logged in `notes/deviations.md`:
 
 - **Other ensemble splits.** Six splits (block, interleaved, four random) change the estimate by at most 0.003:
   NeuralGCM -0.217 to -0.218, GenCast +0.088 to +0.089, IFS ENS -0.020 to -0.023.
+- **Ensemble size.** On random subsets of 8 to 56 members, the split-half estimate stays flat: NeuralGCM -0.213
+  to -0.225, GenCast +0.087 to +0.091, IFS ENS -0.021 to -0.024. The naive estimate falls from about +3.5 at 8
+  members to +0.3 to +0.5 at 50. So the test works with small ensembles, and naive jumpiness is mostly 1/K noise.
+  ![ensemble size](results/figures/ensemble_size.png)
 - **Rarer events.** At +-2 sd, NeuralGCM is stickier (-0.259) and GenCast less jumpy (+0.066).
 - **Regions and seasons.** The same sign holds in the tropics and both extratropics, and in every season.
 - **Choice of verifying analysis.** The test between runs is unaffected. The CG slopes at leads of 4 days and more

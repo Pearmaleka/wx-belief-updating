@@ -127,7 +127,30 @@ def fig_naive():
     plt.close(fig)
 
 
+def fig_ensemble_size():
+    r = load("ensemble_size_temperature850_2020.json")
+    fig, ax = plt.subplots(figsize=(5.4, 3.2))
+    for s in ("ifs_ens", "gencast", "ngcm_ens"):
+        ks = sorted(int(k) for k in r[s])
+        ax.plot(ks, [r[s][str(k)]["naive"] for k in ks], color=COL[s], lw=1.5, ls="--", marker="o", ms=4)
+        ax.plot(ks, [r[s][str(k)]["split_half"] for k in ks], color=COL[s], lw=2, marker="o", ms=4,
+                label=NAME[s])
+    ax.axhline(0, color="#999999", lw=0.8)
+    ax.set_yscale("symlog", linthresh=0.3)
+    ticks = [-0.2, -0.1, 0, 0.1, 0.3, 1, 3]
+    ax.set_yticks(ticks)
+    ax.set_yticklabels([f"{t:g}" for t in ticks])
+    ax.set_xlabel("members used (random subset)")
+    ax.set_ylabel("normalized excess movement")
+    ax.set_title("Naive (dashed) vs split-half (solid), T850 2020", loc="left", fontsize=9.5)
+    ax.legend(frameon=False, fontsize=7.5, loc="upper right")
+    fig.tight_layout()
+    fig.savefig(OUT / "ensemble_size.png", dpi=160)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
+    fig_ensemble_size()
     fig_nem_by_lead()
     fig_static_dynamic()
     fig_beta()
