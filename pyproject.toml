@@ -1,0 +1,13 @@
+[project]
+name = "wxbelief"
+version = "0.1.0"
+description = "Do AI weather ensembles update their beliefs rationally? Belief-movement tests on WeatherBench2."
+requires-python = ">=3.11"
+dependencies = ["numpy", "scipy", "xarray", "zarr>=3", "gcsfs", "matplotlib"]
+
+[tool.ruff]
+line-length = 120
+src = ["src", "experiments"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
