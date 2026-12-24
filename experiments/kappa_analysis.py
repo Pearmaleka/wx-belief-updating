@@ -101,8 +101,8 @@ def main():
             out[k]["brier_change_vs_base"] = np.percentile(b[:, 2] / b0[:, 2] - 1, [2.5, 50, 97.5]).tolist()
             out[k]["mse_change_vs_base"] = np.percentile(b[:, 3] / b0[:, 3] - 1, [2.5, 50, 97.5]).tolist()
     for k, v in out.items():
-        print(f"kappa {k}: NEM binary {v['nem_bin']:+.3f} {np.round(v['nem_bin_ci'], 3)}  continuous {v['nem_cont']:+.3f}"
-              f" {np.round(v['nem_cont_ci'], 3)}  n={v['n_valid']}")
+        print(f"kappa {k}: NEM binary {v['nem_bin']:+.3f} {np.round(v['nem_bin_ci'], 3)}"
+              f"  continuous {v['nem_cont']:+.3f} {np.round(v['nem_cont_ci'], 3)}  n={v['n_valid']}")
         if "brier_change_vs_base" in v:
             print(f"   Brier change vs kappa {base}: {np.round(np.array(v['brier_change_vs_base']) * 100, 2)} %;"
                   f" MSE change {np.round(np.array(v['mse_change_vs_base']) * 100, 2)} %")

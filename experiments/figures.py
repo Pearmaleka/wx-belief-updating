@@ -69,7 +69,7 @@ def fig_static_dynamic():
     fig, axes = plt.subplots(1, 2, figsize=(9.5, 3.2), sharey=True)
     for ax, (keys, title) in zip(axes, [(("cont_raw", "cont_bias_amp_spread"), "Continuous (mean and spread)"),
                                        (("bin_raw", "bin_recal"), "Events (|anomaly| > 1 sd)")], strict=True):
-        for i, (s, yr, m) in enumerate(rows):
+        for i, (s, _yr, m) in enumerate(rows):
             for j, k in enumerate(keys):
                 v, ci = m[k]["nem"], m[k]["ci"]
                 xpos = i + (j - 0.5) * 0.36
@@ -114,7 +114,7 @@ def fig_naive():
     n20, n22 = load("naive_temperature850_2020.json"), load("naive_temperature850_2022.json")
     rows = [(s, "2020", n20[s]) for s in ("ifs_ens", "gencast", "ngcm_ens")] + [("fgn", "2022", n22["fgn"])]
     fig, ax = plt.subplots(figsize=(5.2, 3.0))
-    for i, (s, yr, v) in enumerate(rows):
+    for i, (s, _yr, v) in enumerate(rows):
         ax.bar(i - 0.18, v["naive"]["binary"], width=0.34, color=COL[s], alpha=0.45, edgecolor="white")
         ax.bar(i + 0.18, v["corrected"]["binary"], width=0.34, color=COL[s], edgecolor="white")
     ax.axhline(0, color="#999999", lw=0.8)
