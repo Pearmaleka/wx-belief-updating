@@ -11,9 +11,9 @@ from scipy.stats import norm
 
 ROOT = Path(__file__).resolve().parents[1]
 FC = Path("/home/claude/monoculture/results/forecasts")
-HALF = os.environ.get("TSFM_HALF", "even")  # "odd" = replication sample (tsfm/PLAN.md addendum)
-ITEMS = "tsfm_items.pkl" if HALF == "even" else "tsfm_items_odd.pkl"
-PREFIX = "ar-" if HALF == "even" else "ar2-"
+HALF = os.environ.get("TSFM_HALF", "even")  # "odd" = replication sample, "both" = pooled (tsfm/PLAN.md addendum)
+SETS = {"even": [("tsfm_items.pkl", "ar-")], "odd": [("tsfm_items_odd.pkl", "ar2-")]}
+SETS["both"] = SETS["even"] + SETS["odd"]
 LEVELS = np.arange(1, 10) / 10
 ZL = norm.ppf(LEVELS)
 S = 8
@@ -38,8 +38,20 @@ def cdf_from_quantiles(q, c):
     return float(norm.cdf(np.interp(c, qq, zz)))
 
 
-def beliefs(items, model):
-    z = np.load(FC / f"{PREFIX}{model}.npz")
+def beliefs_all(model, rw=None):
+    """Beliefs pooled over the item sets of HALF."""
+    ps, os_ = [], []
+    for fname, prefix in SETS[HALF]:
+        with open(ROOT / "data" / fname, "rb") as f:
+            items = pickle.load(f)
+        p, o = rw_beliefs(items, seasonal=rw == "seasonal") if rw else beliefs(items, model, prefix)
+        ps.append(p)
+        os_.append(o)
+    return np.concatenate(ps), np.concatenate(os_)
+
+
+def beliefs(items, model, prefix="ar-"):
+    z = np.load(FC / f"{prefix}{model}.npz")
     q = z["q"].reshape(-1, S, 9)
     assert len(q) == len(items)
     nb = max(it["base"] for it in items) + 1
@@ -92,8 +104,6 @@ def stats(p, o, idx=None):
 
 
 def main():
-    with open(ROOT / "data" / ITEMS, "rb") as f:
-        items = pickle.load(f)
     models = sys.argv[1:] or ["chronos-bolt-small", "chronos-2", "tirex", "timesfm-2.5", "moirai-2", "auto-ets",
                               "random-walk", "seasonal-random-walk"]
     rng = np.random.default_rng(0)
@@ -101,12 +111,12 @@ def main():
     beliefs_by = {}
     for m in models:
         if m in ("random-walk", "seasonal-random-walk"):
-            p, o = rw_beliefs(items, seasonal=m.startswith("seasonal"))
-        elif not (FC / f"{PREFIX}{m}.npz").exists():
+            p, o = beliefs_all(m, rw="seasonal" if m.startswith("seasonal") else "plain")
+        elif not all((FC / f"{prefix}{m}.npz").exists() for _, prefix in SETS[HALF]):
             print(m, "missing")
             continue
         else:
-            p, o = beliefs(items, m)
+            p, o = beliefs_all(m)
         beliefs_by[m] = (p, o)
         est = stats(p, o)
         boot = [stats(p, o, rng.integers(0, len(p), len(p))) for _ in range(1000)]
@@ -127,7 +137,7 @@ def main():
                                          ci=np.percentile(d, [2.5, 97.5]).tolist())
             print(f"{m:20s} minus AutoETS: {res[m]['diff_vs_ets']['est']:+.3f}"
                   f" [{res[m]['diff_vs_ets']['ci'][0]:+.3f}, {res[m]['diff_vs_ets']['ci'][1]:+.3f}]", flush=True)
-    out = "tsfm_pilot.json" if HALF == "even" else "tsfm_replication.json"
+    out = {"even": "tsfm_pilot.json", "odd": "tsfm_replication.json", "both": "tsfm_pooled.json"}[HALF]
     (ROOT / "results" / out).write_text(json.dumps(res, indent=1))
 
 
