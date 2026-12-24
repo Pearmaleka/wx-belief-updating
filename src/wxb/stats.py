@@ -30,17 +30,17 @@ from __future__ import annotations
 import numpy as np
 
 
-def to_streams(a: np.ndarray, n_lead: int) -> np.ndarray:
-    """Init-major (n_init, n_lead, ...) on a 12-hourly init grid -> valid-major (n_valid, n_lead, ...).
+def to_streams(a: np.ndarray, n_lead: int, per_day: int = 2) -> np.ndarray:
+    """Init-major (n_init, n_lead, ...) -> valid-major (n_valid, n_lead, ...).
 
-    Lead index j is (j+1) days, i.e. 2(j+1) init steps. Valid index v (on the same
-    12-hourly grid) keeps only valid times with all leads present.
+    Inits are `per_day` per day (2 = 00z and 12z). Lead index j is (j+1) days, i.e.
+    per_day * (j+1) init steps. Only valid times with all leads present are kept.
     """
     n_init = a.shape[0]
-    vs = np.arange(2 * n_lead, n_init + 2)
+    vs = np.arange(per_day * n_lead, n_init + per_day)
     out = np.empty((len(vs), n_lead) + a.shape[2:], dtype=a.dtype)
     for j in range(n_lead):
-        out[:, j] = a[vs - 2 * (j + 1), j]
+        out[:, j] = a[vs - per_day * (j + 1), j]
     return out
 
 
