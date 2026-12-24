@@ -1,0 +1,135 @@
+"""Figures for the README and paper draft (results/figures/*.png)."""
+
+import json
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+R = ROOT / "results"
+OUT = R / "figures"
+OUT.mkdir(exist_ok=True)
+
+COL = {"ifs_ens": "#4D4D4D", "gencast": "#0072B2", "ngcm_ens": "#D55E00", "fgn": "#009E73"}
+NAME = {"ifs_ens": "IFS ENS (physics)", "gencast": "GenCast", "ngcm_ens": "NeuralGCM ENS", "fgn": "FGN"}
+# the verifying analysis matching each system's initial conditions
+TRUTH = {"ifs_ens": "_hres_t0", "fgn": "_hres_t0", "gencast": "", "ngcm_ens": ""}
+
+plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False,
+                     "axes.grid": True, "grid.color": "#E6E6E6", "grid.linewidth": 0.6, "axes.axisbelow": True})
+
+
+def load(name):
+    return json.loads((R / name).read_text())
+
+
+def fig_nem_by_lead():
+    panels = [("temperature850", 2020, "T850, 2020"), ("geopotential500", 2020, "Z500, 2020"),
+              ("temperature850", 2022, "T850, 2022")]
+    fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.3), sharey=True)
+    for ax, (tag, year, title) in zip(axes, panels, strict=True):
+        r = load(f"pilot_{tag}_{year}.json")["systems"]
+        for s in ("ifs_ens", "gencast", "ngcm_ens", "fgn"):
+            if s not in r:
+                continue
+            y = np.array(r[s]["pooled"]["nem_lead"])
+            lo, hi = (np.array(x) for x in r[s]["pooled"]["nem_lead_ci"])
+            x = np.arange(1, len(y) + 1)
+            ax.fill_between(x, lo, hi, color=COL[s], alpha=0.15, lw=0)
+            ax.plot(x, y, color=COL[s], lw=2, label=NAME[s])
+            ax.text(x[-1] + 0.3, y[-1], NAME[s].split(" (")[0], color="#333333", fontsize=7.5, va="center")
+        ax.axhline(0, color="#999999", lw=0.8)
+        ax.set_title(title, loc="left", fontsize=9.5)
+        ax.set_xlabel("step: lead (L+1) -> L days, L =")
+        ax.set_xlim(0.5, 17.5)
+        ax.set_xticks([1, 4, 7, 10, 14])
+    axes[0].set_ylabel("normalized excess movement")
+    handles = [plt.Line2D([], [], color=COL[s], lw=2) for s in COL]
+    fig.legend(handles, [NAME[s] for s in COL], loc="upper right", ncol=4, frameon=False, fontsize=8,
+               bbox_to_anchor=(0.995, 0.995))
+    fig.suptitle("Belief movement relative to uncertainty reduction (0 = rational; 95% bands)",
+                 x=0.01, y=0.985, ha="left", fontsize=10)
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    fig.savefig(OUT / "nem_by_lead.png", dpi=160)
+    plt.close(fig)
+
+
+def fig_static_dynamic():
+    rows = []
+    m20 = load("mechanism_temperature850_2020.json")
+    m20h = load("mechanism_temperature850_2020_hres_t0.json")
+    m22h = load("mechanism_temperature850_2022_hres_t0.json")
+    src = {"ifs_ens": (m20h, "2020"), "gencast": (m20, "2020"), "ngcm_ens": (m20, "2020"), "fgn": (m22h, "2022")}
+    for s, (m, yr) in src.items():
+        rows.append((s, yr, m[s]))
+    fig, axes = plt.subplots(1, 2, figsize=(9.5, 3.2), sharey=True)
+    for ax, (keys, title) in zip(axes, [(("cont_raw", "cont_bias_amp_spread"), "Continuous (mean and spread)"),
+                                       (("bin_raw", "bin_recal"), "Events (|anomaly| > 1 sd)")], strict=True):
+        for i, (s, yr, m) in enumerate(rows):
+            for j, k in enumerate(keys):
+                v, ci = m[k]["nem"], m[k]["ci"]
+                xpos = i + (j - 0.5) * 0.36
+                ax.bar(xpos, v, width=0.34, color=COL[s], alpha=1.0 if j else 0.45, edgecolor="white", lw=1)
+                ax.plot([xpos, xpos], ci, color="#333333", lw=1)
+        ax.axhline(0, color="#999999", lw=0.8)
+        ax.set_xticks(range(len(rows)))
+        ax.set_xticklabels([f"{NAME[s].split(' (')[0]}\n{yr}" for s, yr, _ in rows], fontsize=8)
+        ax.set_title(title, loc="left", fontsize=9.5)
+    axes[0].set_ylabel("normalized excess movement (test half-year)")
+    axes[1].text(0.99, 0.02, "light: raw   dark: after per-lead recalibration", transform=axes[1].transAxes,
+                 ha="right", fontsize=7.5, color="#555555")
+    fig.tight_layout()
+    fig.savefig(OUT / "static_vs_dynamic.png", dpi=160)
+    plt.close(fig)
+
+
+def fig_beta():
+    fig, axes = plt.subplots(1, 2, figsize=(9.5, 3.2), sharey=True)
+    for ax, (year, systems) in zip(axes, [(2020, ("ifs_ens", "gencast", "ngcm_ens")), (2022, ("ifs_ens", "fgn"))],
+                                   strict=True):
+        for s in systems:
+            r = load(f"pilot_temperature850_{year}{TRUTH[s]}.json")["systems"][s]["cont"]
+            y = np.array(r["beta"])
+            lo, hi = (np.array(x) for x in r["beta_ci"])
+            x = np.arange(1, len(y) + 1)
+            ax.fill_between(x, lo, hi, color=COL[s], alpha=0.15, lw=0)
+            ax.plot(x, y, color=COL[s], lw=2, label=NAME[s])
+        ax.axhline(0, color="#999999", lw=0.8)
+        ax.set_title(f"T850, {year}", loc="left", fontsize=9.5)
+        ax.set_xlabel("lead of the newer forecast (days)")
+        ax.legend(frameon=False, fontsize=7.5)
+    axes[0].set_ylabel("CG slope: error on latest revision")
+    fig.suptitle("Revisions predict errors: > 0 under-reaction, < 0 over-reaction (verified against the"
+                 " analysis each system starts from)", x=0.01, ha="left", fontsize=9.5)
+    fig.tight_layout()
+    fig.savefig(OUT / "cg_beta.png", dpi=160)
+    plt.close(fig)
+
+
+def fig_naive():
+    n20, n22 = load("naive_temperature850_2020.json"), load("naive_temperature850_2022.json")
+    rows = [(s, "2020", n20[s]) for s in ("ifs_ens", "gencast", "ngcm_ens")] + [("fgn", "2022", n22["fgn"])]
+    fig, ax = plt.subplots(figsize=(5.2, 3.0))
+    for i, (s, yr, v) in enumerate(rows):
+        ax.bar(i - 0.18, v["naive"]["binary"], width=0.34, color=COL[s], alpha=0.45, edgecolor="white")
+        ax.bar(i + 0.18, v["corrected"]["binary"], width=0.34, color=COL[s], edgecolor="white")
+    ax.axhline(0, color="#999999", lw=0.8)
+    ax.set_xticks(range(len(rows)))
+    ax.set_xticklabels([f"{NAME[s].split(' (')[0]}\n{yr}" for s, yr, _ in rows], fontsize=8)
+    ax.set_ylabel("normalized excess movement")
+    ax.set_title("Naive full-ensemble estimate (light) vs split-half (dark)", loc="left", fontsize=9.5)
+    fig.tight_layout()
+    fig.savefig(OUT / "naive_vs_corrected.png", dpi=160)
+    plt.close(fig)
+
+
+if __name__ == "__main__":
+    fig_nem_by_lead()
+    fig_static_dynamic()
+    fig_beta()
+    fig_naive()
+    print("figures in", OUT)

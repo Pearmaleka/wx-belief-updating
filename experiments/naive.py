@@ -1,4 +1,5 @@
 """Exploratory: naive (full-ensemble, uncorrected) excess movement vs the split-half estimate."""
+import json
 import sys
 from pathlib import Path
 
@@ -18,6 +19,7 @@ for s in systems:
     ok, v_all = complete_streams(s, tag, year)
     keep = ok if keep is None else keep & ok
 print(f"{tag} {year}: naive vs corrected NEM_int (binary pooled | continuous)")
+res = {}
 for s in systems:
     f, _ = load_system(s, tag, year, keep=keep)
     out = []
@@ -47,5 +49,7 @@ for s in systems:
             Mc = ((mA[:, :-1] - mA[:, 1:]) * (mB[:, :-1] - mB[:, 1:])) @ w
         Rc = (v[:, 1:] - v[:, :-1]) @ w
         out.append(f"{kind}: {X / R:+.3f} | {(Mc - Rc).sum() / Rc.sum():+.3f}")
+        res.setdefault(s, {})[kind] = dict(binary=float(X / R), continuous=float((Mc - Rc).sum() / Rc.sum()))
     print(f"  {s:9s} " + "   ".join(out))
     del f
+(ROOT / "results" / f"naive_{tag}_{year}.json").write_text(json.dumps(res, indent=1))
