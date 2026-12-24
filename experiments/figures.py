@@ -149,7 +149,39 @@ def fig_ensemble_size():
     plt.close(fig)
 
 
+def fig_fingerprint():
+    runs = [("temperature850", 2020, "T850 2020"), ("geopotential500", 2020, "Z500 2020"),
+            ("wind_speed850", 2020, "WS850 2020"), ("specific_humidity700", 2020, "Q700 2020"),
+            ("2m_temperature", 2020, "T2m 2020"), ("temperature850", 2022, "T850 2022"),
+            ("2m_temperature", 2022, "T2m 2022")]
+    fig, ax = plt.subplots(figsize=(7.2, 3.4))
+    off = {"ifs_ens": -0.21, "gencast": -0.07, "ngcm_ens": 0.07, "fgn": 0.21}
+    for i, (tag, yr, label) in enumerate(runs):
+        f = R / f"pilot_{tag}_{yr}.json"
+        if not f.exists():
+            continue
+        r = load(f.name)["systems"]
+        for s, v in r.items():
+            lo, hi = v["pooled"]["nem_int_ci"]
+            ax.plot([i + off[s]] * 2, [lo, hi], color=COL[s], lw=1.5)
+            ax.plot(i + off[s], v["pooled"]["nem_int"], "o", color=COL[s], ms=5,
+                    label=NAME[s] if i == 0 or (s == "fgn" and yr == 2022 and tag == "temperature850") else None)
+    ax.axhline(0, color="#999999", lw=0.8)
+    ax.set_xticks(range(len(runs)))
+    ax.set_xticklabels([r[2] for r in runs], fontsize=8)
+    ax.set_ylabel("normalized excess movement")
+    ax.set_title("Every variable, every year: the same ordering (95% intervals)", loc="left", fontsize=9.5)
+    ax.set_ylim(-0.33, 0.19)
+    h, lab = ax.get_legend_handles_labels()
+    keep = dict(zip(lab, h, strict=True))
+    ax.legend(keep.values(), keep.keys(), frameon=False, fontsize=7.5, ncol=4, loc="lower left")
+    fig.tight_layout()
+    fig.savefig(OUT / "fingerprint.png", dpi=160)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
+    fig_fingerprint()
     fig_ensemble_size()
     fig_nem_by_lead()
     fig_static_dynamic()
