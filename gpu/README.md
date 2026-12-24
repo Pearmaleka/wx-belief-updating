@@ -12,6 +12,11 @@ If the hypothesis holds, kappa > 1 moves excess movement toward 0 and lowers the
 
 ## Run
 
+On Colab: open `gpu/colab_neuralgcm_kappa.ipynb` (https://colab.research.google.com/github/Pearmaleka/wx-belief-updating/blob/main/gpu/colab_neuralgcm_kappa.ipynb).
+Colab sits on Google Cloud next to the ERA5 bucket, so each init's roughly 2 GB of ERA5 downloads fast.
+
+On your own machine:
+
 Linux, NVIDIA GPU, CUDA 12, at least 16 GB of host RAM.
 
 ```bash
