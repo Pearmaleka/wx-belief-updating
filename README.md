@@ -30,12 +30,13 @@ are 95% paired block bootstrap (14-day blocks). About 700 valid times x 2048 gri
 The continuous version (ensemble mean movement against spread reduction) gives the same signs and similar sizes:
 T850 2020 -0.054 / +0.088 / -0.232, Z500 2020 -0.069 / +0.070 / -0.252, T850 2022 IFS -0.106 and FGN +0.144.
 
-Two more variables for 2020 give the same pattern:
+Three more variables for 2020 give the same pattern:
 
 | | IFS ENS | GenCast | NeuralGCM ENS |
 |---|---|---|---|
 | 850 hPa wind speed | +0.006 [-0.007, +0.019] | +0.091 [+0.075, +0.109] | -0.212 [-0.225, -0.199] |
 | 2 m temperature | -0.006 [-0.023, +0.010] | +0.052 [+0.033, +0.070] | – (not in the store) |
+| 700 hPa specific humidity | +0.038 [+0.027, +0.051] | +0.083 [+0.068, +0.099] | -0.208 [-0.222, -0.195] |
 
 ![excess movement by lead](results/figures/nem_by_lead.png)
 
