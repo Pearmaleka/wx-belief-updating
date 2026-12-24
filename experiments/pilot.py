@@ -21,18 +21,27 @@ PHYS = "ifs_ens"
 SPLIT = np.datetime64("2020-07-01")
 
 
-def load_system(name, tag, year):
+def load_system(name, tag, year, fields=data.FIELDS, keep=None):
     d = data.DATA / f"{name}_{year}_{tag}"
     assert (d / "COMPLETE").exists(), f"{d} incomplete"
     init = np.load(d / "init_times.npy")
     out = {}
-    for k in data.FIELDS:
+    for k in fields:
         a = np.load(d / f"{k}.npy", mmap_mode="r")
         n_init, n_lead = a.shape[:2]
         out[k] = stats.to_streams(np.asarray(a).reshape(n_init, n_lead, -1), n_lead)
+        if keep is not None:
+            out[k] = out[k][keep]
     vs = np.arange(2 * n_lead, n_init + 2)
     valid = init[vs - 2] + np.timedelta64(24, "h")
-    return out, valid
+    return out, (valid if keep is None else valid[keep])
+
+
+def complete_streams(name, tag, year):
+    """Valid times whose 15 forecasts are all present (some stores have missing (init, lead) cells)."""
+    f, valid = load_system(name, tag, year, fields=("mA", "mB"))
+    ok = np.isfinite(f["mA"]).all(axis=(1, 2)) & np.isfinite(f["mB"]).all(axis=(1, 2))
+    return ok, valid
 
 
 def centred_cg(a, b, o, w):
@@ -42,6 +51,28 @@ def centred_cg(a, b, o, w):
     oa = stats.center(o[:, None, :] - a[:, :-1])
     ob = stats.center(o[:, None, :] - b[:, :-1])
     return dict(C=(0.5 * (ob * dA + oa * dB)) @ w, M=(dA * dB) @ w)
+
+
+def mechanism(f, z, w, train, test):
+    """Continuous NEM on test dates: raw, after bias-drift removal, after bias + spread calibration.
+
+    Returns per-test-date weighted sums of movement M and reduction R for each variant.
+    """
+    mA, mB, s2A, s2B = (np.asarray(f[k], dtype=np.float32) for k in ("mA", "mB", "s2A", "s2B"))
+    v = 0.5 * (s2A + s2B + (mA - mB) ** 2)
+    y = z[:, None, :]
+    b = (0.5 * (mA[train] + mB[train]) - y[train]).mean(0)  # (J, G)
+    mA1, mB1 = mA - b, mB - b
+    err = ((y[train] - mA1[train]) * (y[train] - mB1[train])) @ w  # (n_train, J)
+    alpha = err.sum(0) / (v[train] @ w).sum(0)
+    v2 = v * alpha[None, :, None].astype(np.float32)
+
+    def terms(A, B_, V):
+        dA = A[test, :-1] - A[test, 1:]
+        dB = B_[test, :-1] - B_[test, 1:]
+        return dict(M=(dA * dB) @ w, R=(V[test, 1:] - V[test, :-1]) @ w)
+
+    return dict(raw=terms(mA, mB, v), bias=terms(mA1, mB1, v), bias_spread=terms(mA1, mB1, v2), alpha=alpha)
 
 
 def add(t1, t2):
@@ -74,15 +105,22 @@ def main():
     mu, sd = data.climatology(a.var, level)
     lat = np.linspace(-87.1875, 87.1875, 32)
     w = np.broadcast_to(np.cos(np.deg2rad(lat)), (64, 32)).reshape(-1).astype(np.float64)
-    terms, valid = {}, None
+    terms, valid, mech = {}, None, {}
     t0 = time.time()
+    keep, dropped = None, {}
     for s in a.systems:
-        f, v = load_system(s, tag, a.year)
+        ok, v_all = complete_streams(s, tag, a.year)
+        dropped[s] = [str(x) for x in v_all[~ok]]
+        keep = ok if keep is None else keep & ok
+    print("dropped valid times (missing forecasts):", {k: len(x) for k, x in dropped.items()}, flush=True)
+    for s in a.systems:
+        f, v = load_system(s, tag, a.year, keep=keep)
         if valid is None:
             valid = v
             tt, z = data.truth(a.var, level, str(v[0]), str(v[-1]), mu, sd)
-            assert np.array_equal(tt, v), "truth/valid misalignment"
-            z = z.reshape(len(tt), -1)
+            ti = np.searchsorted(tt, v)
+            assert np.array_equal(tt[ti], v), "truth/valid misalignment"
+            z = z[ti].reshape(len(v), -1)
             o_hi, o_lo = (z > data.THRESH).astype(np.float32), (z < -data.THRESH).astype(np.float32)
         assert np.array_equal(v, valid)
         hi = stats.binary_terms(f["pA_hi"], f["pB_hi"], o_hi, w)
@@ -92,6 +130,8 @@ def main():
         lo.update(Cc=clo["C"], Mc=clo["M"])
         cont = stats.continuous_terms(f["mA"], f["mB"], f["s2A"], f["s2B"], z, w)
         terms[s] = dict(pooled=add(hi, lo), hi=hi, lo=lo, cont=cont)
+        tr_i, te_i = np.where(valid < SPLIT)[0], np.where(valid >= SPLIT)[0]
+        mech[s] = mechanism(f, z, w, tr_i, te_i)
         print(f"{s}: terms ready ({time.time() - t0:.0f}s)", flush=True)
         del f
     blocks = stats.blocks_from_valid(valid, 14)
@@ -113,7 +153,7 @@ def main():
                 boot[s][k].append(summ(d[k], idx))
             bgain[s].append(stats.correction_gain(d["pooled"], tr, te)["gain"])
 
-    res = dict(tag=tag, year=a.year, n_valid=len(valid), B=a.B, systems={})
+    res = dict(tag=tag, year=a.year, n_valid=len(valid), B=a.B, dropped=dropped, systems={})
     for s in terms:
         r = {}
         for k in boot[s]:
@@ -145,6 +185,25 @@ def main():
             diffs[s] = dict(diff=float(point[s]["pooled"]["nem_int"] - point[PHYS]["pooled"]["nem_int"]),
                             ci=[float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))])
     res["diff_vs_ifs"] = diffs
+
+    # mechanism (continuous, test dates); bootstrap over test blocks with fits fixed
+    tblocks = blocks[valid >= SPLIT]
+    tub = np.unique(tblocks)
+    tmem = [np.where(tblocks == k)[0] for k in tub]
+    mres = {}
+    for s, m in mech.items():
+        r = {"alpha": m["alpha"].tolist()}
+        for k in ("raw", "bias", "bias_spread"):
+            M, R = m[k]["M"], m[k]["R"]
+            est = float((M - R).sum() / R.sum())
+            bs = []
+            for _ in range(a.B):
+                idx = np.concatenate([tmem[i] for i in rng.integers(0, len(tub), len(tub))])
+                bs.append((M[idx] - R[idx]).sum() / R[idx].sum())
+            r[k] = dict(nem=est, ci=[float(np.percentile(bs, 2.5)), float(np.percentile(bs, 97.5))],
+                        nem_lead=((M - R).sum(0) / R.sum(0)).tolist())
+        mres[s] = r
+    res["mechanism_cont_test"] = mres
 
     # decision per pre-registration
     def excl0(c):
@@ -194,6 +253,11 @@ def main():
         c = r["correction"]
         print(f"  correction gain (1-7 d) {c['gain']:+.4f} [{c['gain_ci'][0]:+.4f}, {c['gain_ci'][1]:+.4f}]"
               f"  lam {np.array(c['lam'][:7])}")
+    print("\nmechanism (continuous NEM, test dates Jul-Dec):")
+    for s, r in mres.items():
+        print(f"  {s:9s} " + "  ".join(f"{k} {r[k]['nem']:+.3f} [{r[k]['ci'][0]:+.3f}, {r[k]['ci'][1]:+.3f}]"
+                                       for k in ("raw", "bias", "bias_spread")))
+        print("            alpha by lead:", np.array(r["alpha"]))
     print("\ndiff vs IFS:", json.dumps(diffs))
     print("decision:", json.dumps(dec))
 

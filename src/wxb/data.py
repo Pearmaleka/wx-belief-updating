@@ -23,7 +23,8 @@ SYSTEMS = {
     "ifs_ens": dict(path=ROOT + "ifs_ens/2018-2022-64x32_equiangular_conservative.zarr", member="number"),
     "gencast": dict(path=ROOT + "gencast/2020-64x32_equiangular_conservative.zarr", member="sample"),
     "ngcm_ens": dict(path=ROOT + "neuralgcm_ens/2020-64x32_equiangular_conservative.zarr", member="realization"),
-    "fgn": dict(path=ROOT + "fgn/2022-64x32_equiangular_conservative.zarr", member="sample"),
+    # FGN: 4 models x 16 samples in store order; each half takes 8 samples from every model.
+    "fgn": dict(path=ROOT + "fgn/2022-64x32_equiangular_conservative.zarr", member="sample", groups=16),
 }
 ERA5 = ROOT + "era5/1959-2023_01_10-6h-64x32_equiangular_conservative.zarr"
 CLIM = ROOT + "era5-hourly-climatology/1990-2017_6h_64x32_equiangular_conservative.zarr"
@@ -134,6 +135,12 @@ def extract(system: str, var: str, level: int | None, year: int, leads_h, out: P
     li = [int(np.where(lh == L)[0][0]) for L in leads_h]
     K = ds.sizes[mem]
     half = K // 2
+    grp = spec.get("groups")
+    if grp:
+        ia = np.array([i for i in range(K) if i % grp < grp // 2])
+        ib = np.array([i for i in range(K) if i % grp >= grp // 2])
+    else:
+        ia, ib = np.arange(half), np.arange(half, K)
     mu, sd = climatology(var, level)
     out.mkdir(parents=True, exist_ok=True)
     shape = (len(sel), len(li), 64, 32)
@@ -161,7 +168,7 @@ def extract(system: str, var: str, level: int | None, year: int, leads_h, out: P
         x = x.transpose("time", mem, "longitude", "latitude").values  # (nt, K, 64, 32)
         valid = times[g[0]:g[-1] + 1] + np.timedelta64(int(L), "h")
         z = standardize(x, valid, mu, sd)
-        za, zb = z[:, :half], z[:, half:]
+        za, zb = z[:, ia], z[:, ib]
         r = dict(pA_hi=(za > THRESH).mean(1), pB_hi=(zb > THRESH).mean(1),
                  pA_lo=(za < -THRESH).mean(1), pB_lo=(zb < -THRESH).mean(1),
                  mA=za.mean(1), mB=zb.mean(1), s2A=za.var(1), s2B=zb.var(1))
@@ -186,4 +193,4 @@ def extract(system: str, var: str, level: int | None, year: int, leads_h, out: P
         if n % 10 == 0:
             el = time.time() - t_start
             print(f"{system}: group {n + 1}/{len(groups)} ({el:.0f}s)", flush=True)
-    (out / "COMPLETE").write_text(f"K={K} half={half}\n")
+    (out / "COMPLETE").write_text(f"K={K} A={ia.tolist()} B={ib.tolist()}\n")
