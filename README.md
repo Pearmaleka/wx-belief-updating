@@ -38,6 +38,9 @@ Three more variables for 2020 give the same pattern:
 | 2 m temperature | -0.006 [-0.023, +0.010] | +0.052 [+0.033, +0.070] | – (not in the store) |
 | 700 hPa specific humidity | +0.038 [+0.027, +0.051] | +0.083 [+0.068, +0.099] | -0.208 [-0.222, -0.195] |
 
+On 2 m temperature in 2022, FGN is +0.118 [+0.095, +0.140] and IFS ENS -0.019 [-0.034, -0.001]. IFS ENS on T850
+stays near zero in every year from 2018 to 2022: +0.020, -0.016, -0.023, -0.031, -0.073.
+
 ![excess movement by lead](results/figures/nem_by_lead.png)
 
 What it means:
