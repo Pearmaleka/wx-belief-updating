@@ -30,6 +30,13 @@ are 95% paired block bootstrap (14-day blocks). About 700 valid times x 2048 gri
 The continuous version (ensemble mean movement against spread reduction) gives the same signs and similar sizes:
 T850 2020 -0.054 / +0.088 / -0.232, Z500 2020 -0.069 / +0.070 / -0.252, T850 2022 IFS -0.106 and FGN +0.144.
 
+Two more variables for 2020 give the same pattern:
+
+| | IFS ENS | GenCast | NeuralGCM ENS |
+|---|---|---|---|
+| 850 hPa wind speed | +0.006 [-0.007, +0.019] | +0.091 [+0.075, +0.109] | -0.212 [-0.225, -0.199] |
+| 2 m temperature | -0.006 [-0.023, +0.010] | +0.052 [+0.033, +0.070] | – (not in the store) |
+
 ![excess movement by lead](results/figures/nem_by_lead.png)
 
 What it means:
@@ -89,6 +96,21 @@ Deviations from the plan are logged in `notes/deviations.md`:
   truth-free statistic.
 
 ![CG slopes](results/figures/cg_beta.png)
+
+## Two negative results
+
+- **Act now or wait.** A user can commit to protection at leads 15 to 1 days, and later commitments cost more.
+  Per-system thresholds are optimized on January-June and evaluated on July-December. Correcting the dynamic
+  violation changes the value score by at most 0.005 for any system (`experiments/decision.py`,
+  `results/decision_*`). Thresholds tuned per system absorb most of it.
+- **Deterministic models.** A single trajectory is not a conditional mean, so these models are expected to fail.
+  Truth-based revision tests (`experiments/deterministic.py`) show strong over-reaction at long leads for HRES,
+  Pangu, FuXi, Keisler and deterministic NeuralGCM: the CG slope at day 10 runs from -0.18 (FuXi) to -0.39
+  (HRES), and the revisions flip sign. The truth-free variance version is ill-conditioned for them, because
+  their forecast variance barely changes with lead.
+
+  Averaging into an ensemble is supposed to remove this jumpiness. GenCast and FGN keep some of it. NeuralGCM
+  ENS overshoots into stickiness, although its deterministic sibling is jumpy.
 
 ## Limits
 

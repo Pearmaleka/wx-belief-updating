@@ -17,3 +17,11 @@ gencast   c0=0.2  g=0.0 value raw 0.849  recal 0.852  recal+cg 0.853
 gencast   c0=0.2  g=1.0 value raw 0.646  recal 0.648  recal+cg 0.649
 gencast   c0=0.2  g=3.0 value raw 0.371  recal 0.363  recal+cg 0.369
 ngcm_ens  c0=0.05 g=0.0 value raw 0.755  recal 0.751  recal+cg 0.754
+ngcm_ens  c0=0.05 g=1.0 value raw 0.550  recal 0.549  recal+cg 0.547
+ngcm_ens  c0=0.05 g=3.0 value raw 0.250  recal 0.248  recal+cg 0.247
+ngcm_ens  c0=0.1  g=0.0 value raw 0.813  recal 0.813  recal+cg 0.813
+ngcm_ens  c0=0.1  g=1.0 value raw 0.629  recal 0.624  recal+cg 0.625
+ngcm_ens  c0=0.1  g=3.0 value raw 0.366  recal 0.362  recal+cg 0.364
+ngcm_ens  c0=0.2  g=0.0 value raw 0.843  recal 0.843  recal+cg 0.842
+ngcm_ens  c0=0.2  g=1.0 value raw 0.637  recal 0.634  recal+cg 0.632
+ngcm_ens  c0=0.2  g=3.0 value raw 0.366  recal 0.353  recal+cg 0.355
