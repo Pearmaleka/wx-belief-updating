@@ -16,9 +16,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from wxb import data, stats  # noqa: E402
 
-AI = ["gencast", "ngcm_ens"]
+AI = ["gencast", "ngcm_ens", "fgn"]
 PHYS = "ifs_ens"
-SPLIT = np.datetime64("2020-07-01")
 
 
 def load_system(name, tag, year, fields=data.FIELDS, keep=None):
@@ -100,6 +99,8 @@ def main():
     ap.add_argument("--B", type=int, default=1000)
     ap.add_argument("--systems", nargs="+", default=[PHYS] + AI)
     a = ap.parse_args()
+    global SPLIT
+    SPLIT = np.datetime64(f"{a.year}-07-01")
     level = a.level if a.level > 0 else None
     tag = f"{a.var}{level or ''}"
     mu, sd = data.climatology(a.var, level)
@@ -226,7 +227,7 @@ def main():
     dec = dict(P1=p1, P2=p2, P3_steps=p3, P3=[s for s, n in p3.items() if n >= 3], P4=[s for s, ok in p4.items() if ok],
                signs=signs)
     # GO needs an AI system that violates (P1), differs from IFS ENS (P2) and passes P3 or P4.
-    cand = [s for s in AI if s in p1 and s in p2 and (s in dec["P3"] or s in dec["P4"])]
+    cand = [s for s in AI if s in terms and s in p1 and s in p2 and (s in dec["P3"] or s in dec["P4"])]
     consistent = [s for s in cand if len(set(signs[s].values())) == 1]
     dec["GO_candidates"] = cand
     dec["sign_consistent"] = consistent
