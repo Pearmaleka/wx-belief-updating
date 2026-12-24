@@ -1,3 +1,26 @@
   ngcm_ens: lat chunk 0 done
   ngcm_ens: lat chunk 8 done
   ngcm_ens: lat chunk 16 done
+  ngcm_ens: lat chunk 24 done
+== ngcm_ens (K=50, streams kept 704)
+   block          binary -0.217   continuous -0.233
+   interleaved    binary -0.218   continuous -0.235
+   random0        binary -0.217   continuous -0.233
+   random1        binary -0.217   continuous -0.233
+   random2        binary -0.217   continuous -0.232
+   random3        binary -0.218   continuous -0.234
+   block_thr1.5   binary -0.232   continuous    -  
+   block_thr2.0   binary -0.259   continuous    -  
+  gencast: lat chunk 0 done
+  gencast: lat chunk 8 done
+  gencast: lat chunk 16 done
+  gencast: lat chunk 24 done
+== gencast (K=56, streams kept 692)
+   block          binary +0.089   continuous +0.088
+   interleaved    binary +0.089   continuous +0.088
+   random0        binary +0.088   continuous +0.088
+   random1        binary +0.089   continuous +0.088
+   random2        binary +0.089   continuous +0.089
+   random3        binary +0.089   continuous +0.089
+   block_thr1.5   binary +0.075   continuous    -  
+   block_thr2.0   binary +0.066   continuous    -  
