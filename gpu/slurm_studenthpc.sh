@@ -1,0 +1,34 @@
+#!/bin/bash
+# PolyU Student HPC (SLURM). Submit from the repo folder:
+#   sbatch gpu/slurm_studenthpc.sh                     # speed check (bench)
+#   sbatch gpu/slurm_studenthpc.sh --start 2020-01-01 --end 2020-03-31 --members 24
+# Queue limits (Dec 2026): h07gpuq1 1 GPU, 6 cores, 120 h; h07gpuq2 2 GPUs, 6 cores, 24 h.
+# The run resumes from finished files, so a job cut by the time limit is simply resubmitted.
+#SBATCH --job-name=ngcm-kappa
+#SBATCH --partition=h07gpuq1
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=6
+#SBATCH --mem=64G
+#SBATCH --time=120:00:00
+#SBATCH --output=%x-%j.log
+
+set -euo pipefail
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
+module load cuda/12.8 2>/dev/null || module load cuda 2>/dev/null || true
+
+ENV="$HOME/ngcm"
+if [ ! -d "$ENV" ]; then
+  python3 -m venv "$ENV" || { module load anaconda3 && python -m venv "$ENV"; }
+  "$ENV/bin/pip" install -q -U pip
+  "$ENV/bin/pip" install -q -U "jax[cuda12]" neuralgcm gcsfs "zarr>=3" xarray
+fi
+source "$ENV/bin/activate"
+export GCSFS_EXPERIMENTAL_ZB_HNS_SUPPORT=false
+python -c "import jax; print(jax.devices())"
+python -c "import gcsfs; gcsfs.GCSFileSystem(token='anon').ls('gcp-public-data-arco-era5'); print('Google Cloud reachable')"
+
+if [ $# -eq 0 ]; then
+  python gpu/run_neuralgcm_kappa.py --bench --out "$HOME/bench"
+else
+  python gpu/run_neuralgcm_kappa.py "$@" --out "$HOME/ngcm_kappa"
+fi
