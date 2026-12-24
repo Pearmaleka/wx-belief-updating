@@ -1,0 +1,15 @@
+chronos-bolt-small   NEM_int +0.276 [+0.127, +0.436]  final +0.106  beta +0.027 [-0.056, +0.111]  rho +0.035  Brier 0.108
+chronos-2            NEM_int +0.364 [+0.219, +0.543]  final +0.234  beta -0.069 [-0.133, +0.004]  rho -0.056  Brier 0.108
+tirex                NEM_int +0.411 [+0.275, +0.582]  final +0.080  beta -0.079 [-0.140, -0.013]  rho -0.101  Brier 0.094
+timesfm-2.5          NEM_int +0.417 [+0.241, +0.627]  final +0.390  beta -0.063 [-0.132, +0.010]  rho -0.084  Brier 0.124
+moirai-2             NEM_int +0.790 [+0.590, +1.037]  final +0.284  beta -0.072 [-0.145, -0.006]  rho -0.064  Brier 0.110
+auto-ets             NEM_int +0.004 [-0.100, +0.130]  final -0.108  beta +0.163 [+0.089, +0.239]  rho +0.061  Brier 0.115
+random-walk          NEM_int +0.231 [+0.147, +0.325]  final -0.014  beta -0.087 [-0.134, -0.042]  rho -0.103  Brier 0.132
+seasonal-random-walk NEM_int +1.035 [+0.687, +1.494]  final +0.171  beta -0.137 [-0.243, -0.033]  rho -0.077  Brier 0.194
+chronos-bolt-small   minus AutoETS: +0.272 [+0.108, +0.414]
+chronos-2            minus AutoETS: +0.360 [+0.201, +0.512]
+tirex                minus AutoETS: +0.407 [+0.254, +0.565]
+timesfm-2.5          minus AutoETS: +0.414 [+0.233, +0.611]
+moirai-2             minus AutoETS: +0.786 [+0.568, +1.035]
+random-walk          minus AutoETS: +0.227 [+0.117, +0.331]
+seasonal-random-walk minus AutoETS: +1.032 [+0.663, +1.506]

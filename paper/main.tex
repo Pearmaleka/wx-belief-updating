@@ -29,8 +29,9 @@ the law of total variance, and give split-half estimators that are unbiased for 
 the correction, sampling noise dominates: the naive statistic is biased upward by roughly $25/K$ for $K$ members.
 On WeatherBench2, the physics-based IFS ensemble stays within $\pm0.08$ of rational across five variables and
 five years. FGN and GenCast move 5--15\% more than the information justifies, and NeuralGCM ENS moves about 22\%
-less in all four of its variables. On 632 GIFT-Eval series, five time-series foundation models move 45--87\% too
-much, while AutoETS is within 10\% of rational. Forecast errors confirm the direction for most systems. For
+less in all four of its variables. On 1264 GIFT-Eval series, five time-series foundation models move 28--79\% too
+much, while AutoETS is within 10\% of rational; a pre-registered replication on a held-out half confirms the sign but
+not always the gap to AutoETS. Forecast errors confirm the direction for most systems. For
 NeuralGCM and FGN the violation survives per-lead recalibration of bias, amplitude, spread and event
 probabilities, so standard verification cannot see it. The violations are sharp statistically but small in
 Brier terms; we report that, and a null decision analysis, alongside the main findings.
@@ -61,8 +62,8 @@ error-on-revision slope of \citet{coibion2015information} are linked by $\NEM=-2
 (iii) Weather ensembles: IFS ENS is close to rational in all 7 variable-years and in each of 5 years; GenCast and
 FGN over-react; NeuralGCM ENS is sticky; the NeuralGCM and FGN violations survive recalibration
 (Section~\ref{sec:weather}).
-(iv) Time-series foundation models: all five over-react strongly, while a classical state-space model on the same
-series passes, at similar accuracy (Section~\ref{sec:tsfm}).
+(iv) Time-series foundation models: all five over-react, while a classical state-space model on the same series
+is close to rational at similar accuracy; the effect is weaker and sample-dependent (Section~\ref{sec:tsfm}).
 (v) Both studies were pre-registered; we also report what did not work: the violations are worth little in Brier
 score or in a stylized act-now-or-wait decision (Section~\ref{sec:cost}).
 
@@ -123,7 +124,8 @@ model. Truth-based statistics use the analysis each system starts from. Inferenc
 14-day blocks.
 
 \paragraph{Time series.} GIFT-Eval \citep{aksu2024gifteval} windows from a companion study: annual series and
-all-zero contexts dropped, every other window kept (632 series), each forecast from 8 consecutive origins. The
+all-zero contexts dropped; the even-positioned 632 windows form the pilot and the other 632 a held-out replication,
+each forecast from 8 consecutive origins. The
 event is that the target exceeds the last value seen at the earliest origin. Beliefs come from each model's nine
 quantiles, interpolated in probit space; quantile heads have no sampling noise. Models: Chronos-Bolt-small,
 Chronos-2, TiRex, TimesFM-2.5, Moirai-2; references: AutoETS and Gaussian random walks. Bootstrap over series.
@@ -132,7 +134,7 @@ Chronos-2, TiRex, TimesFM-2.5, Moirai-2; references: AutoETS and Gaussian random
 required $|\NEM|\ge0.10$ with an interval excluding zero, a difference from the physics baseline (weather) and
 support from $\beta$. Two deviations are logged (12 valid times dropped because GenCast's store lacks 4 inits;
 the amplitude and probability recalibration added as exploratory). A held-out replication on the other 632
-series is pre-registered as an addendum.
+series was pre-registered as an addendum and is reported with the pooled result.
 
 \section{Weather ensembles}\label{sec:weather}
 
@@ -214,35 +216,41 @@ keep some of it; NeuralGCM ENS overshoots into stickiness although its determini
 
 \begin{table}[t]
 \centering\small
-\caption{TSFMs and references on 632 GIFT-Eval series (bootstrap over series).}
+\caption{TSFMs and references, pooled over 1264 GIFT-Eval series (bootstrap over series), with the pre-registered
+pilot and replication halves.}
 \label{tab:tsfm}
-\begin{tabular}{lccc}
+\begin{tabular}{lccccc}
 \toprule
- & $\NEM$ & $\beta$ & $\NEM$ minus AutoETS \\
+ & $\NEM$ & $\beta$ & minus AutoETS & pilot & replication \\
 \midrule
-Chronos-Bolt & $+0.45$ [$+0.18$, $+0.77$] & $-0.04$ [$-0.16$, $+0.06$] & $+0.54$ [$+0.32$, $+0.81$] \\
-Chronos-2 & $+0.50$ [$+0.26$, $+0.82$] & $-0.15$ [$-0.23$, $-0.05$] & $+0.59$ [$+0.37$, $+0.87$] \\
-TiRex & $+0.50$ [$+0.27$, $+0.77$] & $-0.17$ [$-0.25$, $-0.08$] & $+0.59$ [$+0.39$, $+0.82$] \\
-TimesFM-2.5 & $+0.46$ [$+0.19$, $+0.79$] & $-0.11$ [$-0.19$, $-0.00$] & $+0.55$ [$+0.30$, $+0.88$] \\
-Moirai-2 & $+0.87$ [$+0.52$, $+1.28$] & $-0.13$ [$-0.22$, $-0.04$] & $+0.96$ [$+0.66$, $+1.37$] \\
+Chronos-Bolt & $+0.28$ [$+0.13$, $+0.44$] & $+0.03$ [$-0.06$, $+0.11$] & $+0.27$ [$+0.11$, $+0.41$] & $+0.45$ & $+0.15$ \\
+Chronos-2 & $+0.36$ [$+0.22$, $+0.54$] & $-0.07$ [$-0.13$, $+0.00$] & $+0.36$ [$+0.20$, $+0.51$] & $+0.50$ & $+0.26$ \\
+TiRex & $+0.41$ [$+0.28$, $+0.58$] & $-0.08$ [$-0.14$, $-0.01$] & $+0.41$ [$+0.25$, $+0.57$] & $+0.50$ & $+0.34$ \\
+TimesFM-2.5 & $+0.42$ [$+0.24$, $+0.63$] & $-0.06$ [$-0.13$, $+0.01$] & $+0.41$ [$+0.23$, $+0.61$] & $+0.46$ & $+0.38$ \\
+Moirai-2 & $+0.79$ [$+0.59$, $+1.04$] & $-0.07$ [$-0.15$, $-0.01$] & $+0.79$ [$+0.57$, $+1.04$] & $+0.87$ & $+0.72$ \\
 \midrule
-AutoETS & $-0.09$ [$-0.20$, $+0.05$] & $+0.15$ [$+0.06$, $+0.25$] & -- \\
-Gaussian random walk & $+0.28$ [$+0.14$, $+0.42$] & $-0.10$ [$-0.16$, $-0.04$] & $+0.37$ [$+0.24$, $+0.51$] \\
+AutoETS & $+0.00$ [$-0.10$, $+0.13$] & $+0.16$ [$+0.09$, $+0.24$] & -- & $-0.09$ & $+0.11$ \\
+Gaussian random walk & $+0.23$ [$+0.15$, $+0.33$] & $-0.09$ [$-0.13$, $-0.04$] & $+0.23$ [$+0.12$, $+0.33$] & $+0.28$ & $+0.18$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:tsfm} and Figure~\ref{fig:tsfm}. Every TSFM over-reacts, by 45--87\%, and the error slope confirms
-it for four of five. AutoETS, whose updates are Kalman-like, is close to rational on the same series and slightly
-sticky. A Gaussian random walk, which treats every new point as permanent, over-reacts by 28\%; the TSFMs behave
-more like it than like ETS. At the newest origin all models have similar Brier scores (0.100--0.125; AutoETS
-0.113), so the difference is in updating, not accuracy. The excess is present at most frequencies and for series
-without intermittency ($+0.20$ to $+0.33$), and is largest for monthly data.
+Table~\ref{tab:tsfm} and Figure~\ref{fig:tsfm}. Pooled over 1264 series, every TSFM over-reacts, by 28--79\%,
+and every TSFM is jumpier than AutoETS, which is close to rational (and, by its error slope, slightly sticky). A
+Gaussian random walk, which treats every new point as permanent, over-reacts by 23\%; the TSFMs behave more like
+it than like ETS. Accuracy at the newest origin is similar across models (Brier 0.094--0.124; AutoETS 0.115), so
+the difference is in updating. The pre-registered replication on the held-out half is weaker: all five TSFMs
+still have $\NEM>0$ with intervals excluding zero, but against AutoETS only TimesFM-2.5 ($+0.28$) and Moirai-2
+($+0.62$) stay clearly above, and the error slopes, negative for four TSFMs in the pilot, are near zero. The
+excess is concentrated: the 5\% of series with the largest contributions carry a quarter of the total, and
+without them Moirai-2 stays positive while Chronos-2 and TiRex fall to about zero (AutoETS falls to $-0.29$). We
+therefore read the TSFM result as robust in sign and sample-dependent in size.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.65\linewidth]{tsfm.png}
-\caption{TSFMs (purple) against reference forecasters (grey).}
+\caption{TSFMs (purple) against reference forecasters (grey), pooled over 1264 series; triangles mark the pilot
+($\triangle$) and replication ($\triangledown$) halves.}
 \label{fig:tsfm}
 \end{figure}
 
@@ -284,7 +292,7 @@ own 12-hour background and $a$ the new analysis, and check whether $\kappa>1$ re
 is the least jumpy system in naive terms and the furthest from rational, and run-to-run consistency should be
 reported relative to uncertainty reduction and corrected for ensemble size.
 
-Limitations: coarse fields, one year per AI weather system, 632 series for TSFMs; systems start from different
+Limitations: coarse fields, one year per AI weather system, a TSFM effect whose size depends on the sample; systems start from different
 analyses; the martingale property assumes a growing information set, which cycling data assimilation and long
 TSFM contexts satisfy only approximately; and the test detects violations without saying how to fix them, while
 the obvious fixes are worth little.
