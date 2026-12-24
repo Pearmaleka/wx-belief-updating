@@ -1,0 +1,24 @@
+
+== ifs_ens  (test dates, second half of 2022)
+  cont_raw               -0.110 [-0.136, -0.087]
+  cont_bias              -0.111 [-0.135, -0.090]
+  cont_bias_amp          -0.169 [-0.194, -0.150]
+  cont_bias_amp_spread   -0.097 [-0.121, -0.075]
+  bin_raw                -0.067 [-0.088, -0.043]
+  bin_recal              -0.108 [-0.128, -0.086]
+  MZ slope by lead (1..15 d): [1.    0.992 0.986 0.982 0.979 0.978 0.975 0.969 0.96  0.949 0.942 0.936 0.929 0.923 0.917]
+  spread factor after amplitude fix: [0.842 0.95  0.962 0.962 0.956 0.95  0.948 0.952 0.955 0.953 0.943 0.932 0.924 0.918 0.913]
+  recal slope hi: [0.964 0.939 0.922 0.908 0.894 0.881 0.865 0.847 0.822 0.795 0.769 0.741 0.711 0.682 0.652]
+  scaled-update model: gamma 0.946, predicted beta +0.057, observed continuous beta median +0.064
+
+== fgn  (test dates, second half of 2022)
+  cont_raw               +0.155 [+0.131, +0.178]
+  cont_bias              +0.156 [+0.133, +0.178]
+  cont_bias_amp          +0.113 [+0.090, +0.132]
+  cont_bias_amp_spread   +0.149 [+0.130, +0.170]
+  bin_raw                +0.162 [+0.140, +0.184]
+  bin_recal              +0.162 [+0.140, +0.184]
+  MZ slope by lead (1..15 d): [0.998 0.994 0.99  0.987 0.984 0.982 0.982 0.983 0.981 0.977 0.975 0.973 0.973 0.973 0.973]
+  spread factor after amplitude fix: [1.172 1.194 1.191 1.164 1.133 1.104 1.073 1.046 1.031 1.023 1.012 1.001 0.99  0.981 0.978]
+  recal slope hi: [0.971 0.954 0.946 0.942 0.939 0.937 0.937 0.936 0.935 0.927 0.92  0.915 0.91  0.907 0.907]
+  scaled-update model: gamma 1.070, predicted beta -0.065, observed continuous beta median -0.067

@@ -112,6 +112,7 @@ def main():
     ap.add_argument("--level", type=int, default=850)
     ap.add_argument("--year", type=int, default=2020)
     ap.add_argument("--systems", nargs="+", default=["ifs_ens", "gencast", "ngcm_ens"])
+    ap.add_argument("--truth", default="era5", choices=["era5", "hres_t0"])
     ap.add_argument("--B", type=int, default=500)
     a = ap.parse_args()
     level = a.level if a.level > 0 else None
@@ -124,12 +125,17 @@ def main():
         ok, v_all = complete_streams(s, tag, a.year)
         keep = ok if keep is None else keep & ok
     valid = v_all[keep]
-    tt, z = data.truth(a.var, level, str(valid[0]), str(valid[-1]), mu, sd)
+    tt, z = data.truth(a.var, level, str(valid[0]), str(valid[-1]), mu, sd, a.truth)
+    have = np.isin(valid, tt)
+    if not have.all():
+        keep[np.where(keep)[0][~have]] = False
+        valid = v_all[keep]
     ti = np.searchsorted(tt, valid)
     assert np.array_equal(tt[ti], valid)
     z = z[ti].reshape(len(valid), -1)
     rng = np.random.default_rng(1)
-    pil = json.loads((ROOT / "results" / f"pilot_{tag}_{a.year}.json").read_text())
+    suffix = "" if a.truth == "era5" else f"_{a.truth}"
+    pil = json.loads((ROOT / "results" / f"pilot_{tag}_{a.year}{suffix}.json").read_text())
     res = {}
     np.set_printoptions(precision=3, suppress=True, linewidth=200)
     for s in a.systems:
@@ -150,7 +156,7 @@ def main():
         sm = r["scaled_update_model"]
         print(f"  scaled-update model: gamma {sm['gamma']:.3f}, predicted beta {sm['beta_pred']:+.3f},"
               f" observed continuous beta median {sm['beta_obs_median']:+.3f}")
-    (ROOT / "results" / f"mechanism_{tag}_{a.year}.json").write_text(json.dumps(res, indent=1))
+    (ROOT / "results" / f"mechanism_{tag}_{a.year}{suffix}.json").write_text(json.dumps(res, indent=1))
 
 
 if __name__ == "__main__":

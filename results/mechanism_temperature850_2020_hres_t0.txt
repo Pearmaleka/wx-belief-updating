@@ -1,0 +1,12 @@
+
+== ifs_ens  (test dates, second half of 2020)
+  cont_raw               -0.060 [-0.085, -0.036]
+  cont_bias              -0.060 [-0.093, -0.035]
+  cont_bias_amp          -0.123 [-0.147, -0.102]
+  cont_bias_amp_spread   -0.102 [-0.128, -0.079]
+  bin_raw                -0.018 [-0.035, -0.002]
+  bin_recal              -0.157 [-0.176, -0.140]
+  MZ slope by lead (1..15 d): [0.996 0.986 0.982 0.979 0.977 0.973 0.967 0.96  0.953 0.949 0.948 0.949 0.947 0.944 0.943]
+  spread factor after amplitude fix: [0.842 0.952 0.966 0.971 0.981 0.993 1.002 1.006 1.004 0.998 0.99  0.981 0.975 0.97  0.964]
+  recal slope hi: [0.933 0.918 0.91  0.908 0.902 0.897 0.887 0.876 0.86  0.844 0.83  0.813 0.794 0.769 0.749]
+  scaled-update model: gamma 0.973, predicted beta +0.028, observed continuous beta median +0.038

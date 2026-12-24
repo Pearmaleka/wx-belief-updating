@@ -27,6 +27,8 @@ SYSTEMS = {
     "fgn": dict(path=ROOT + "fgn/2022-64x32_equiangular_conservative.zarr", member="sample", groups=16),
 }
 ERA5 = ROOT + "era5/1959-2023_01_10-6h-64x32_equiangular_conservative.zarr"
+HRES_T0 = ROOT + "hres_t0/2016-2022-6h-64x32_equiangular_conservative.zarr"
+TRUTHS = {"era5": ERA5, "hres_t0": HRES_T0}
 CLIM = ROOT + "era5-hourly-climatology/1990-2017_6h_64x32_equiangular_conservative.zarr"
 DATA = Path(__file__).resolve().parents[2] / "data"
 THRESH = 1.0  # events: standardized anomaly above +1 or below -1
@@ -100,9 +102,9 @@ def standardize(x: np.ndarray, times: np.ndarray, mu: np.ndarray, sd: np.ndarray
     return (x - m) / s
 
 
-def truth(var: str, level: int | None, start: str, end: str, mu, sd) -> tuple[np.ndarray, np.ndarray]:
-    """Standardized ERA5 at 00z and 12z between start and end (inclusive)."""
-    era = open_store(ERA5)[var]
+def truth(var: str, level: int | None, start: str, end: str, mu, sd, source: str = "era5"):
+    """Standardized verifying analysis (ERA5 or HRES t0) at 00z and 12z between start and end (inclusive)."""
+    era = open_store(TRUTHS[source])[var]
     if level is not None:
         era = era.sel(level=level)
     era = era.sel(time=slice(start, end))

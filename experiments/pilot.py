@@ -96,6 +96,7 @@ def main():
     ap.add_argument("--var", default="temperature")
     ap.add_argument("--level", type=int, default=850)
     ap.add_argument("--year", type=int, default=2020)
+    ap.add_argument("--truth", default="era5", choices=["era5", "hres_t0"])
     ap.add_argument("--B", type=int, default=1000)
     ap.add_argument("--systems", nargs="+", default=None, help="default: every extracted system")
     a = ap.parse_args()
@@ -116,16 +117,22 @@ def main():
         dropped[s] = [str(x) for x in v_all[~ok]]
         keep = ok if keep is None else keep & ok
     print("dropped valid times (missing forecasts):", {k: len(x) for k, x in dropped.items()}, flush=True)
+    vk = v_all[keep]
+    tt, z = data.truth(a.var, level, str(vk[0]), str(vk[-1]), mu, sd, a.truth)
+    have = np.isin(vk, tt)
+    if not have.all():
+        print(f"dropped {int((~have).sum())} valid times without {a.truth} analysis", flush=True)
+        keep[np.where(keep)[0][~have]] = False
+        vk = v_all[keep]
+    ti = np.searchsorted(tt, vk)
+    assert np.array_equal(tt[ti], vk), "truth/valid misalignment"
+    z = z[ti].reshape(len(vk), -1)
+    o_hi, o_lo = (z > data.THRESH).astype(np.float32), (z < -data.THRESH).astype(np.float32)
     for s in a.systems:
         f, v = load_system(s, tag, a.year, keep=keep)
         if valid is None:
             valid = v
-            tt, z = data.truth(a.var, level, str(v[0]), str(v[-1]), mu, sd)
-            ti = np.searchsorted(tt, v)
-            assert np.array_equal(tt[ti], v), "truth/valid misalignment"
-            z = z[ti].reshape(len(v), -1)
-            o_hi, o_lo = (z > data.THRESH).astype(np.float32), (z < -data.THRESH).astype(np.float32)
-        assert np.array_equal(v, valid)
+        assert np.array_equal(v, valid) and np.array_equal(v, vk)
         hi = stats.binary_terms(f["pA_hi"], f["pB_hi"], o_hi, w)
         lo = stats.binary_terms(f["pA_lo"], f["pB_lo"], o_lo, w)
         chi, clo = centred_cg(f["pA_hi"], f["pB_hi"], o_hi, w), centred_cg(f["pA_lo"], f["pB_lo"], o_lo, w)
@@ -236,7 +243,8 @@ def main():
     dec["GO"] = bool(consistent)
     dec["EXTEND_TO_Z500"] = bool(cand) and not consistent
     res["decision"] = dec
-    out = ROOT / "results" / f"pilot_{tag}_{a.year}.json"
+    suffix = "" if a.truth == "era5" else f"_{a.truth}"
+    out = ROOT / "results" / f"pilot_{tag}_{a.year}{suffix}.json"
     out.write_text(json.dumps(res, indent=1))
 
     np.set_printoptions(precision=3, suppress=True, linewidth=200)

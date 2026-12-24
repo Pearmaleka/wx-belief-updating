@@ -8,7 +8,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "experiments"))
 from pilot import complete_streams, load_system  # noqa: E402
-
 from wxb import stats  # noqa: E402
 
 tag, year = (sys.argv[1], int(sys.argv[2])) if len(sys.argv) > 2 else ("temperature850", 2020)
