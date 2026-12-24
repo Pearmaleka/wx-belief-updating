@@ -97,12 +97,14 @@ def main():
     ap.add_argument("--level", type=int, default=850)
     ap.add_argument("--year", type=int, default=2020)
     ap.add_argument("--B", type=int, default=1000)
-    ap.add_argument("--systems", nargs="+", default=[PHYS] + AI)
+    ap.add_argument("--systems", nargs="+", default=None, help="default: every extracted system")
     a = ap.parse_args()
     global SPLIT
     SPLIT = np.datetime64(f"{a.year}-07-01")
     level = a.level if a.level > 0 else None
     tag = f"{a.var}{level or ''}"
+    if a.systems is None:
+        a.systems = [s for s in [PHYS] + AI if (data.DATA / f"{s}_{a.year}_{tag}" / "COMPLETE").exists()]
     mu, sd = data.climatology(a.var, level)
     lat = np.linspace(-87.1875, 87.1875, 32)
     w = np.broadcast_to(np.cos(np.deg2rad(lat)), (64, 32)).reshape(-1).astype(np.float64)

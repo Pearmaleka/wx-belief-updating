@@ -1,0 +1,36 @@
+
+== ifs_ens  (test dates, second half of 2020)
+  cont_raw               -0.077 [-0.110, -0.052]
+  cont_bias              -0.077 [-0.107, -0.050]
+  cont_bias_amp          -0.089 [-0.119, -0.061]
+  cont_bias_amp_spread   -0.077 [-0.108, -0.048]
+  bin_raw                -0.047 [-0.074, -0.027]
+  bin_recal              -0.066 [-0.106, -0.030]
+  MZ slope by lead (1..15 d): [0.999 1.    1.001 1.002 1.001 0.999 0.995 0.991 0.989 0.99  0.991 0.99  0.988 0.984 0.98 ]
+  spread factor after amplitude fix: [1.883 1.387 1.142 1.054 1.039 1.061 1.075 1.076 1.06  1.043 1.027 1.015 1.006 1.002 1.001]
+  recal slope hi: [0.982 0.988 0.995 1.    1.005 1.007 1.01  1.014 1.028 1.045 1.061 1.078 1.093 1.106 1.115]
+  scaled-update model: gamma 0.965, predicted beta +0.036, observed continuous beta median +0.107
+
+== gencast  (test dates, second half of 2020)
+  cont_raw               +0.062 [+0.032, +0.100]
+  cont_bias              +0.067 [+0.033, +0.103]
+  cont_bias_amp          +0.037 [-0.002, +0.069]
+  cont_bias_amp_spread   +0.057 [+0.024, +0.091]
+  bin_raw                +0.060 [+0.024, +0.095]
+  bin_recal              +0.019 [-0.019, +0.055]
+  MZ slope by lead (1..15 d): [0.999 0.999 0.998 0.997 0.994 0.991 0.987 0.983 0.981 0.981 0.983 0.982 0.98  0.979 0.977]
+  spread factor after amplitude fix: [0.946 0.989 1.043 1.098 1.114 1.11  1.101 1.084 1.059 1.035 1.012 1.    0.992 0.986 0.981]
+  recal slope hi: [1.003 1.002 1.001 0.998 0.995 0.991 0.987 0.986 0.989 0.993 0.998 1.005 1.011 1.019 1.027]
+  scaled-update model: gamma 1.034, predicted beta -0.033, observed continuous beta median -0.013
+
+== ngcm_ens  (test dates, second half of 2020)
+  cont_raw               -0.237 [-0.267, -0.207]
+  cont_bias              -0.236 [-0.266, -0.208]
+  cont_bias_amp          -0.234 [-0.265, -0.209]
+  cont_bias_amp_spread   -0.155 [-0.190, -0.126]
+  bin_raw                -0.213 [-0.244, -0.189]
+  bin_recal              -0.143 [-0.171, -0.118]
+  MZ slope by lead (1..15 d): [1.001 1.001 1.001 1.002 1.003 1.005 1.006 1.006 1.004 1.001 1.    0.997 0.992 0.987 0.981]
+  spread factor after amplitude fix: [0.978 0.763 0.715 0.708 0.73  0.763 0.801 0.837 0.858 0.875 0.882 0.888 0.895 0.903 0.908]
+  recal slope hi: [1.004 1.013 1.017 1.021 1.025 1.028 1.033 1.036 1.04  1.039 1.041 1.044 1.041 1.031 1.021]
+  scaled-update model: gamma 0.865, predicted beta +0.156, observed continuous beta median +0.143

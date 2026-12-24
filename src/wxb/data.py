@@ -115,6 +115,74 @@ def truth(var: str, level: int | None, start: str, end: str, mu, sd) -> tuple[np
 FIELDS = ["pA_hi", "pB_hi", "pA_lo", "pB_lo", "mA", "mB", "s2A", "s2B"]
 
 
+def extract_members(system: str, var: str, level: int | None, year: int, leads_h, out: Path, threads: int = 6):
+    """Standardized anomalies of every member, float16: (n_init, n_lead, K, 64, 32).
+
+    Lets later analyses choose any event threshold or any split of the ensemble.
+    """
+    spec = SYSTEMS[system]
+    ds = open_store(spec["path"])
+    mem = spec["member"]
+    da = ds[var]
+    if level is not None:
+        da = da.isel(level=int(np.where(ds["level"].values == level)[0][0]))
+    times = ds.time.values
+    hrs = xr.DataArray(times).dt.hour.values
+    sel = np.where((times >= np.datetime64(f"{year}-01-01")) & (times < np.datetime64(f"{year + 1}-01-01"))
+                   & np.isin(hrs, [0, 12]))[0]
+    lh = lead_hours(ds)
+    li = [int(np.where(lh == L)[0][0]) for L in leads_h]
+    K = ds.sizes[mem]
+    mu, sd = climatology(var, level)
+    out.mkdir(parents=True, exist_ok=True)
+    f = out / "members.npy"
+    arr = np.lib.format.open_memmap(f, mode="r+" if f.exists() else "w+", dtype=np.float16,
+                                    shape=(len(sel), len(li), K, 64, 32))
+    np.save(out / "init_times.npy", times[sel])
+    np.save(out / "leads_h.npy", np.array(list(leads_h)))
+    done_f = out / "done.txt"
+    done = set(done_f.read_text().split()) if done_f.exists() else set()
+    tchunk = da.encoding.get("chunks")
+    tc = tchunk[da.dims.index("time")] if tchunk else 4
+    sel_set = set(int(i) for i in sel)
+    pos = {int(i): j for j, i in enumerate(sel)}
+    groups = [[i for i in range(t0, min(t0 + tc, len(times))) if i in sel_set] for t0 in range(0, len(times), tc)]
+    groups = [g for g in groups if g]
+    t_start = time.time()
+
+    def work(g, j, L):
+        x = da.isel(time=slice(g[0], g[-1] + 1), prediction_timedelta=li[j])
+        x = x.transpose("time", mem, "longitude", "latitude").values
+        valid = times[g[0]:g[-1] + 1] + np.timedelta64(int(L), "h")
+        return g, j, standardize(x, valid, mu, sd).astype(np.float16)
+
+    for n, g in enumerate(groups):
+        if str(g[0]) in done:
+            continue
+        with ThreadPoolExecutor(threads) as ex:
+            for fu in [ex.submit(work, g, j, L) for j, L in enumerate(leads_h)]:
+                gg, j, z = fu.result()
+                rows = [pos[i] for i in range(gg[0], gg[-1] + 1) if i in pos]
+                keep = [i - gg[0] for i in range(gg[0], gg[-1] + 1) if i in pos]
+                arr[rows, j] = z[keep]
+        arr.flush()
+        done.add(str(g[0]))
+        done_f.write_text("\n".join(sorted(done, key=int)))
+        if n % 20 == 0:
+            print(f"{system} members: group {n + 1}/{len(groups)} ({time.time() - t_start:.0f}s)", flush=True)
+    (out / "COMPLETE").write_text(f"K={K}\n")
+
+
+def fields_from_members(z: np.ndarray, ia, ib, thr: float = THRESH) -> dict:
+    """Half-ensemble fields from member anomalies z (..., K, G) for a given split and threshold."""
+    za = z[..., ia, :].astype(np.float32)
+    zb = z[..., ib, :].astype(np.float32)
+    ax = -2
+    return dict(pA_hi=(za > thr).mean(ax), pB_hi=(zb > thr).mean(ax),
+                pA_lo=(za < -thr).mean(ax), pB_lo=(zb < -thr).mean(ax),
+                mA=za.mean(ax), mB=zb.mean(ax), s2A=za.var(ax), s2B=zb.var(ax))
+
+
 def extract(system: str, var: str, level: int | None, year: int, leads_h, out: Path, threads: int = 6):
     """Per init (00z/12z of `year`) and lead: half-ensemble event frequencies and moments.
 
