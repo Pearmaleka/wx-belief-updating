@@ -1,6 +1,7 @@
 """Belief-updating statistics for the TSFM rolling-origin pilot (tsfm/PLAN.md)."""
 
 import json
+import os
 import pickle
 import sys
 from pathlib import Path
@@ -10,6 +11,9 @@ from scipy.stats import norm
 
 ROOT = Path(__file__).resolve().parents[1]
 FC = Path("/home/claude/monoculture/results/forecasts")
+HALF = os.environ.get("TSFM_HALF", "even")  # "odd" = replication sample (tsfm/PLAN.md addendum)
+ITEMS = "tsfm_items.pkl" if HALF == "even" else "tsfm_items_odd.pkl"
+PREFIX = "ar-" if HALF == "even" else "ar2-"
 LEVELS = np.arange(1, 10) / 10
 ZL = norm.ppf(LEVELS)
 S = 8
@@ -35,7 +39,7 @@ def cdf_from_quantiles(q, c):
 
 
 def beliefs(items, model):
-    z = np.load(FC / f"ar-{model}.npz")
+    z = np.load(FC / f"{PREFIX}{model}.npz")
     q = z["q"].reshape(-1, S, 9)
     assert len(q) == len(items)
     nb = max(it["base"] for it in items) + 1
@@ -88,7 +92,7 @@ def stats(p, o, idx=None):
 
 
 def main():
-    with open(ROOT / "data" / "tsfm_items.pkl", "rb") as f:
+    with open(ROOT / "data" / ITEMS, "rb") as f:
         items = pickle.load(f)
     models = sys.argv[1:] or ["chronos-bolt-small", "chronos-2", "tirex", "timesfm-2.5", "moirai-2", "auto-ets",
                               "random-walk", "seasonal-random-walk"]
@@ -98,7 +102,7 @@ def main():
     for m in models:
         if m in ("random-walk", "seasonal-random-walk"):
             p, o = rw_beliefs(items, seasonal=m.startswith("seasonal"))
-        elif not (FC / f"ar-{m}.npz").exists():
+        elif not (FC / f"{PREFIX}{m}.npz").exists():
             print(m, "missing")
             continue
         else:
@@ -123,7 +127,8 @@ def main():
                                          ci=np.percentile(d, [2.5, 97.5]).tolist())
             print(f"{m:20s} minus AutoETS: {res[m]['diff_vs_ets']['est']:+.3f}"
                   f" [{res[m]['diff_vs_ets']['ci'][0]:+.3f}, {res[m]['diff_vs_ets']['ci'][1]:+.3f}]", flush=True)
-    (ROOT / "results" / "tsfm_pilot.json").write_text(json.dumps(res, indent=1))
+    out = "tsfm_pilot.json" if HALF == "even" else "tsfm_replication.json"
+    (ROOT / "results" / out).write_text(json.dumps(res, indent=1))
 
 
 if __name__ == "__main__":

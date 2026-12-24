@@ -39,3 +39,10 @@ Expected direction is therefore NEM > 0, but tests are two-sided.
 
 **GO** (TSFMs become a second domain in the paper) if T1 and T2 hold. Otherwise the TSFM result is reported as a
 null or mixed finding, and the paper stays on weather.
+
+## Addendum (2026-12-24, after the pilot): replication on the other half
+
+The pilot used every other eligible window (632). The remaining 632 windows (odd positions) are an independent
+replication sample; none of their forecasts existed when this was written. Same models, event, statistics and
+criteria; forecasts carry the prefix `ar2-`; results go to `results/tsfm_replication.json`. The prediction is the
+pilot's direction: every TSFM has NEM > 0 with an interval excluding 0, and AutoETS's is smaller than every TSFM's.

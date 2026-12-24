@@ -7,7 +7,8 @@ from pathlib import Path
 import numpy as np
 
 MONO = Path("/home/claude/monoculture")
-OUT = Path(__file__).resolve().parents[1] / "data" / "tsfm_items.pkl"
+HALF = sys.argv[1] if len(sys.argv) > 1 else "even"  # "even" = pre-registered sample, "odd" = replication
+OUT = Path(__file__).resolve().parents[1] / "data" / ("tsfm_items.pkl" if HALF == "even" else "tsfm_items_odd.pkl")
 S = 8
 KEEP = ("config", "series", "window", "freq", "season", "scale")
 
@@ -16,7 +17,7 @@ def main():
     with open(MONO / "results" / "items.pkl", "rb") as f:
         items = pickle.load(f)
     base = [it for it in items if len(it["future"]) >= S and np.any(np.asarray(it["context"]) != 0)]
-    base = base[::2]
+    base = base[::2] if HALF == "even" else base[1::2]
     out = []
     for b, it in enumerate(base):
         x = np.asarray(it["context"], dtype=np.float64)
