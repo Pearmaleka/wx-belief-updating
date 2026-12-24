@@ -156,7 +156,7 @@ def fig_fingerprint():
             ("2m_temperature", 2022, "T2m 2022")]
     fig, ax = plt.subplots(figsize=(7.2, 3.4))
     off = {"ifs_ens": -0.21, "gencast": -0.07, "ngcm_ens": 0.07, "fgn": 0.21}
-    for i, (tag, yr, label) in enumerate(runs):
+    for i, (tag, yr, _label) in enumerate(runs):
         f = R / f"pilot_{tag}_{yr}.json"
         if not f.exists():
             continue
