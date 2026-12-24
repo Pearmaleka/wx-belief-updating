@@ -180,7 +180,33 @@ def fig_fingerprint():
     plt.close(fig)
 
 
+def fig_tsfm():
+    r = load("tsfm_pilot.json")
+    order = ["auto-ets", "random-walk", "chronos-bolt-small", "timesfm-2.5", "chronos-2", "tirex", "moirai-2",
+             "seasonal-random-walk"]
+    label = {"auto-ets": "AutoETS", "random-walk": "random walk", "seasonal-random-walk": "seasonal random walk",
+             "chronos-bolt-small": "Chronos-Bolt", "chronos-2": "Chronos-2", "tirex": "TiRex",
+             "timesfm-2.5": "TimesFM-2.5", "moirai-2": "Moirai-2"}
+    fig, ax = plt.subplots(figsize=(6.0, 3.2))
+    for i, m in enumerate(order):
+        v = r[m]
+        tsfm = m not in ("auto-ets", "random-walk", "seasonal-random-walk")
+        col = "#7A4FB0" if tsfm else "#8C8C8C"
+        ax.plot(v["ci"]["nem_int"], [i, i], color=col, lw=1.5)
+        ax.plot(v["est"]["nem_int"], i, "o", color=col, ms=6)
+    ax.axvline(0, color="#999999", lw=0.8)
+    ax.set_yticks(range(len(order)))
+    ax.set_yticklabels([label[m] for m in order], fontsize=8.5)
+    ax.set_xlabel("normalized excess movement (0 = rational)")
+    ax.set_title("TSFMs (purple) vs reference forecasters (grey), 632 series", loc="left",
+                 fontsize=9)
+    fig.tight_layout()
+    fig.savefig(OUT / "tsfm.png", dpi=160)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
+    fig_tsfm()
     fig_fingerprint()
     fig_ensemble_size()
     fig_nem_by_lead()

@@ -48,6 +48,30 @@ def beliefs(items, model):
     return p[:, ::-1], (y > c).astype(float)  # columns now old (s=7) -> new (s=0)
 
 
+def rw_beliefs(items, seasonal=False):
+    """Gaussian random walk (or seasonal random walk) with the step sd estimated from the last 1000 points."""
+    base = {it["base"]: it for it in items if it["shift"] == 0}
+    nb = len(base)
+    p, o = np.zeros((nb, S)), np.zeros(nb)
+    for b in range(nb):
+        it = base[b]
+        x = np.asarray(it["context"], float)
+        n = len(x)
+        m = max(1, int(it["season"])) if seasonal else 1
+        for s in range(S):
+            xs, h = x[: n - s], s + 1
+            if m == 1 or len(xs) < 3 * m:
+                sig, mu, sd = np.std(np.diff(xs[-1000:])) + 1e-9, xs[-1], None
+                sd = sig * np.sqrt(h)
+            else:
+                w = xs[-1000:]
+                sig = np.std(w[m:] - w[:-m]) + 1e-9
+                mu, sd = xs[len(xs) - m + (h - 1) % m], sig * np.sqrt((h - 1) // m + 1)
+            p[b, s] = 1 - norm.cdf((it["c"] - mu) / sd)
+        o[b] = float(it["y"] > it["c"])
+    return p[:, ::-1], o
+
+
 def stats(p, o, idx=None):
     if idx is not None:
         p, o = p[idx], o[idx]
@@ -66,14 +90,20 @@ def stats(p, o, idx=None):
 def main():
     with open(ROOT / "data" / "tsfm_items.pkl", "rb") as f:
         items = pickle.load(f)
-    models = sys.argv[1:] or ["chronos-bolt-small", "chronos-2", "tirex", "timesfm-2.5", "moirai-2", "auto-ets"]
+    models = sys.argv[1:] or ["chronos-bolt-small", "chronos-2", "tirex", "timesfm-2.5", "moirai-2", "auto-ets",
+                              "random-walk", "seasonal-random-walk"]
     rng = np.random.default_rng(0)
     res = {}
+    beliefs_by = {}
     for m in models:
-        if not (FC / f"ar-{m}.npz").exists():
+        if m in ("random-walk", "seasonal-random-walk"):
+            p, o = rw_beliefs(items, seasonal=m.startswith("seasonal"))
+        elif not (FC / f"ar-{m}.npz").exists():
             print(m, "missing")
             continue
-        p, o = beliefs(items, m)
+        else:
+            p, o = beliefs(items, m)
+        beliefs_by[m] = (p, o)
         est = stats(p, o)
         boot = [stats(p, o, rng.integers(0, len(p), len(p))) for _ in range(1000)]
         ci = {k: np.percentile([b[k] for b in boot], [2.5, 97.5]).tolist()
@@ -82,6 +112,17 @@ def main():
         print(f"{m:20s} NEM_int {est['nem_int']:+.3f} [{ci['nem_int'][0]:+.3f}, {ci['nem_int'][1]:+.3f}]"
               f"  final {est['nem_final']:+.3f}  beta {est['beta']:+.3f} [{ci['beta'][0]:+.3f}, {ci['beta'][1]:+.3f}]"
               f"  rho {est['rho']:+.3f}  Brier {est['brier_last']:.3f}", flush=True)
+    if "auto-ets" in beliefs_by:  # paired differences against the classical reference, same resampled series
+        pe, oe = beliefs_by["auto-ets"]
+        idxs = [rng.integers(0, len(pe), len(pe)) for _ in range(1000)]
+        for m, (p, o) in beliefs_by.items():
+            if m == "auto-ets":
+                continue
+            d = [stats(p, o, i)["nem_int"] - stats(pe, oe, i)["nem_int"] for i in idxs]
+            res[m]["diff_vs_ets"] = dict(est=res[m]["est"]["nem_int"] - res["auto-ets"]["est"]["nem_int"],
+                                         ci=np.percentile(d, [2.5, 97.5]).tolist())
+            print(f"{m:20s} minus AutoETS: {res[m]['diff_vs_ets']['est']:+.3f}"
+                  f" [{res[m]['diff_vs_ets']['ci'][0]:+.3f}, {res[m]['diff_vs_ets']['ci'][1]:+.3f}]", flush=True)
     (ROOT / "results" / "tsfm_pilot.json").write_text(json.dumps(res, indent=1))
 
 

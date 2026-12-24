@@ -70,6 +70,35 @@ What it means:
 
 ![static vs dynamic](results/figures/static_vs_dynamic.png)
 
+## A second domain: time-series foundation models
+
+The same test was run on TSFM quantile forecasts, pre-registered in `tsfm/PLAN.md`:
+
+- 632 GIFT-Eval series windows, each forecast from 8 consecutive origins (`tsfm/`).
+- Event: the value at the target exceeds the last value seen at the earliest origin.
+- Beliefs come from each model's 9 quantiles. Quantile heads have no sampling noise, so no ensemble correction is
+  needed.
+- Bootstrap over series.
+
+| | NEM | CG slope | minus AutoETS |
+|---|---|---|---|
+| Chronos-Bolt | +0.45 [+0.18, +0.77] | -0.04 [-0.16, +0.06] | +0.54 [+0.32, +0.81] |
+| Chronos-2 | +0.50 [+0.26, +0.82] | -0.15 [-0.23, -0.05] | +0.59 [+0.37, +0.87] |
+| TiRex | +0.50 [+0.27, +0.77] | -0.17 [-0.25, -0.08] | +0.59 [+0.39, +0.82] |
+| TimesFM-2.5 | +0.46 [+0.19, +0.79] | -0.11 [-0.19, -0.00] | +0.55 [+0.30, +0.88] |
+| Moirai-2 | +0.87 [+0.52, +1.28] | -0.13 [-0.22, -0.04] | +0.96 [+0.66, +1.37] |
+| AutoETS (classical) | -0.09 [-0.20, +0.05] | +0.15 [+0.06, +0.25] | – |
+| Gaussian random walk | +0.28 [+0.14, +0.42] | -0.10 [-0.16, -0.04] | +0.37 [+0.24, +0.51] |
+
+Every TSFM moves its beliefs 45-87% more than its own uncertainty reduction justifies. A classical state-space
+model on the same series and the same test is close to rational. The errors confirm the over-reaction for 4 of
+the 5 TSFMs (CG slope below 0).
+
+At the newest origin the TSFMs are about as accurate as AutoETS: Brier 0.100-0.125 against 0.113. The difference is
+in how they update, not in how accurate they are. Both pre-registered criteria hold, the second for 4 of 5 models.
+
+![TSFMs](results/figures/tsfm.png)
+
 ## Pre-registered decision
 
 `notes/preregistration.md` was committed before any statistic was computed. The decision rule gives **GO**:
