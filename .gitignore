@@ -5,3 +5,8 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 run_*.sh
+*.aux
+*.fls
+*.fdb_latexmk
+*.out
+*.synctex.gz

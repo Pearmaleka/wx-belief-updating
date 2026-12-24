@@ -294,8 +294,8 @@ and AIFS ENS (Lang et al., 2024) are evaluated lead by lead on CRPS, spread-skil
 2024).
 
 **Forecast stability in ML.** Stability metrics for global models and TSFMs measure revision size or penalize
-revisions not repaid by accuracy. Examples are Godahewa et al. (2023), the stability study of global models
-(arXiv 2506.05776), forking-sequences (arXiv 2510.04487) and the NeurIPS 2026 study of TSFM stability under
+revisions not repaid by accuracy. Examples are Godahewa et al. (2025), Zanotti (2025, arXiv:2506.05776), Potosnak et al. (2025,
+arXiv:2510.04487) and the NeurIPS 2026 study of TSFM stability under
 intermittent demand. None has a normative benchmark of how much a forecast should move.
 
 **Martingale tests of learned models.** Falck et al. (2024) test in-context learning in language models for the
@@ -350,4 +350,7 @@ Everything is in the repository.
 - Rasp, S. et al. (2024). WeatherBench 2. *JAMES* 16.
 - Richardson, D., Cloke, H. and Pappenberger, F. (2020). Evaluation of the consistency of ECMWF ensemble forecasts. *GRL* 47.
 - Zsoter, E., Buizza, R. and Richardson, D. (2009). "Jumpiness" of the ECMWF and Met Office EPS control and ensemble-mean forecasts. *MWR* 137.
+- Godahewa, R. et al. (2025). On forecast stability. *IJF* 41(4), 1539-1558.
+- Potosnak, W. et al. (2025). Forking-sequences. arXiv:2510.04487.
+- Zanotti, M. (2025). Analyzing the retraining frequency of global forecasting models. arXiv:2506.05776.
 - TSFMs: Chronos (Ansari et al., 2024), Chronos-2 (2025), TiRex (Auer et al., 2025), TimesFM (Das et al., 2024), Moirai 2.0 (2025). GIFT-Eval (Aksu et al., 2024). To check against the model cards before submission.

@@ -1,0 +1,329 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{times}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[numbers,sort]{natbib}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{caption}
+\captionsetup{font=small}
+\graphicspath{{../results/figures/}}
+\newcommand{\NEM}{\mathrm{NEM}}
+
+\title{Sticky and jumpy: learned forecasters fail a rational-updating test\\that physics and classical models pass}
+\author{Le Nam Khanh\\The Hong Kong Polytechnic University}
+\date{Draft, 24 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A forecaster that is re-run as data arrive produces, for every target, a sequence of beliefs. If those beliefs
+were the correct conditional probabilities given a growing information set, they would form a martingale and,
+on average, move exactly as much as their uncertainty falls \citep{augenblick2021belief}. We turn this identity
+into a test for probabilistic forecasters that needs no observations between runs, add a continuous version from
+the law of total variance, and give split-half estimators that are unbiased for ensembles of any size. Without
+the correction, sampling noise dominates: the naive statistic is biased upward by roughly $25/K$ for $K$ members.
+On WeatherBench2, the physics-based IFS ensemble stays within $\pm0.08$ of rational across five variables and
+five years. FGN and GenCast move 5--15\% more than the information justifies, and NeuralGCM ENS moves about 22\%
+less in all four of its variables. On 632 GIFT-Eval series, five time-series foundation models move 45--87\% too
+much, while AutoETS is within 10\% of rational. Forecast errors confirm the direction for most systems. For
+NeuralGCM and FGN the violation survives per-lead recalibration of bias, amplitude, spread and event
+probabilities, so standard verification cannot see it. The violations are sharp statistically but small in
+Brier terms; we report that, and a null decision analysis, alongside the main findings.
+\end{abstract}
+
+\section{Introduction}
+
+Weather services re-run their ensembles every six or twelve hours, and so does every deployed forecaster that is
+refreshed as data arrive. Users see a sequence of forecasts for the same day. When consecutive forecasts disagree
+the system is called ``jumpy''. Operational centres track jumpiness and blame it for lost trust
+\citep{zsoter2009jumpiness,richardson2020consistency,marchal2025inconsistency}. ECMWF's advisory committee
+recently noted that machine-learned forecasts are ``less jumpy'' than physics-based ones. But how jumpy
+\emph{should} a forecast be? A forecaster that never changes its mind is not good; it is ignoring news. Without a
+benchmark, ``less jumpy'' cannot be read as better or worse.
+
+Economics has the benchmark. A rational belief is a martingale, and its expected squared movement equals its
+expected reduction in uncertainty \citep{augenblick2021belief}. Beliefs that move more than their uncertainty
+falls over-react; beliefs that move less are sticky. The test does not need to know what the forecaster knows
+and needs observations only at the very end.
+
+\paragraph{Contributions.}
+(i) A rational-updating test for ensemble and quantile forecasts, binary and continuous, with split-half
+estimators that are unbiased for any ensemble size; the naive estimate is dominated by sampling noise
+(Section~\ref{sec:test}).
+(ii) A decomposition of violations into static miscalibration, which per-lead verification sees, and dynamic
+inconsistency between runs, which it does not; under calibrated spread the truth-free statistic and the
+error-on-revision slope of \citet{coibion2015information} are linked by $\NEM=-2\beta/(1+2\beta)$.
+(iii) Weather ensembles: IFS ENS is close to rational in all 7 variable-years and in each of 5 years; GenCast and
+FGN over-react; NeuralGCM ENS is sticky; the NeuralGCM and FGN violations survive recalibration
+(Section~\ref{sec:weather}).
+(iv) Time-series foundation models: all five over-react strongly, while a classical state-space model on the same
+series passes, at similar accuracy (Section~\ref{sec:tsfm}).
+(v) Both studies were pre-registered; we also report what did not work: the violations are worth little in Brier
+score or in a stylized act-now-or-wait decision (Section~\ref{sec:cost}).
+
+\section{The test}\label{sec:test}
+
+\paragraph{Identities.} Take one target and let $p_k$ be a forecaster's probability of an event after its $k$-th
+update, with information $\mathcal{F}_k$. If $p_k=P(E\mid\mathcal{F}_k)$ with $\mathcal{F}_k$ growing, $p$ is a
+martingale. With $u(p)=p(1-p)$ and $d_k=p_{k+1}-p_k$,
+\begin{equation}
+d_k^2-\bigl[u(p_k)-u(p_{k+1})\bigr]=d_k\,(1-2p_k),
+\end{equation}
+whose expectation is zero because $E[d_k\mid\mathcal{F}_k]=0$. Hence movement equals uncertainty reduction, and
+the normalized excess movement
+\begin{equation}
+\NEM=\frac{\sum X}{\sum R},\qquad X=d\,(1-2p_{\mathrm{old}}),\quad R=u(p_{\mathrm{old}})-u(p_{\mathrm{new}}),
+\end{equation}
+is zero for a rational forecaster; $\NEM=0.2$ means beliefs move 20\% more than the information justifies. For a
+continuous target with predictive mean $m_k$ and variance $v_k$, the law of total variance gives
+$E[(m_{k+1}-m_k)^2]=E[v_k-v_{k+1}]$. Neither identity uses observations; they enter only at the last step, where
+the identities become $E[(o-p)^2]=E[u(p)]$ and the spread--skill identity $E[(y-m)^2]=E[v]$. Two further tests
+use outcomes or the path: the slope $\beta$ of the error on the latest revision \citep{coibion2015information}
+($\beta<0$ over-reaction, $\beta>0$ under-reaction) and the autocorrelation $\rho$ of consecutive revisions
+\citep{nordhaus1987forecasting}.
+
+\paragraph{Finite ensembles.} With $K$ members drawn independently given the initialization, the ensemble
+frequency $\hat p$ has $E[(\Delta\hat p)^2]=E[d^2]+(U_k+U_{k+1})/K$ and $E[u(\hat p)]=(1-1/K)U$, so the naive
+$\NEM$ is biased upward by about $2U/(KR)$. With 24-hour steps $2U\approx25R$, so the bias is about $+0.5$ at
+$K=50$ and $+3$ at $K=8$. We split each ensemble into halves $A$ and $B$ that are independent given the
+initialization and use only cross-half products: movement $\Delta\hat p_A\Delta\hat p_B$, uncertainty
+$[\hat p_A(1-\hat p_B)+\hat p_B(1-\hat p_A)]/2$, variance $[s_A^2+s_B^2+(m_A-m_B)^2]/2$. These are unbiased for the
+infinite ensemble and need neither independence within a half nor across initializations. On synthetic Bayesian
+streams the split-half $\NEM$ is zero within 0.03 and an injected over-reaction is detected; on real ensembles,
+subsampling 8 to 56 members leaves it unchanged within 0.012 while the naive estimate falls as $1/K$
+(Figure~\ref{fig:size}).
+
+\paragraph{Static and dynamic violations.} A forecaster with rational means but variance scaled by $s^2$ has
+$\NEM_c=1/s^2-1$; one whose anomalies are scaled by $\gamma$ has $\NEM_c=\gamma^2-1$ and $\beta=(1-\gamma)/\gamma$.
+Both are visible to per-lead verification. To isolate the rest, we fit per-lead linear maps on the first half of
+each year---bias, amplitude (Mincer--Zarnowitz slope), spread, and a linear recalibration of event
+probabilities---and rerun the test on the second half. What remains is dynamic. With calibrated spread,
+$\mathrm{MSE}_k-\mathrm{MSE}_{k+1}=E[d^2](1+2\beta)$, so $\NEM_c=-2\beta/(1+2\beta)$.
+
+\paragraph{Cost.} The one-step correction $p^*=p+\lambda d$ has Brier score $\mathrm{BS}-2\lambda C+\lambda^2M$
+with $C=E[(o-p)d]$ and $M=E[d^2]$, minimized at $\lambda=\beta$ with gain $\beta^2M$. Because $M$ is small next to
+the Brier score, a sharp violation can be worth little.
+
+\section{Data and design}
+
+\paragraph{Weather.} WeatherBench2 forecasts \citep{rasp2024weatherbench} regridded to $64\times32$
+(5.6$^\circ$): IFS ENS (physics, 50 members, 2018--2022, operational analysis), GenCast \citep{price2025gencast}
+(diffusion, 56, 2020, ERA5), NeuralGCM ENS \citep{kochkov2024neuralgcm} (stochastic hybrid, 50, 2020, ERA5) and
+FGN \citep{alet2025fgn} (64 = 4 models $\times$ 16, 2022, HRES). Variables: T850, Z500, wind speed at 850 hPa,
+specific humidity at 700 hPa, and 2\,m temperature (not available for NeuralGCM), standardized by the ERA5
+1990--2017 climatology. Events are anomalies above $+1$ or below $-1$ standard deviation (pooled). Inits at 00z
+and 12z, leads 1--15 days in 24-hour steps, about 700 valid times $\times$ 2048 grid points per variable-year.
+Halves follow the store order after checking that members have no pairing; FGN's halves take 8 members from each
+model. Truth-based statistics use the analysis each system starts from. Inference: paired block bootstrap over
+14-day blocks.
+
+\paragraph{Time series.} GIFT-Eval \citep{aksu2024gifteval} windows from a companion study: annual series and
+all-zero contexts dropped, every other window kept (632 series), each forecast from 8 consecutive origins. The
+event is that the target exceeds the last value seen at the earliest origin. Beliefs come from each model's nine
+quantiles, interpolated in probit space; quantile heads have no sampling noise. Models: Chronos-Bolt-small,
+Chronos-2, TiRex, TimesFM-2.5, Moirai-2; references: AutoETS and Gaussian random walks. Bootstrap over series.
+
+\paragraph{Pre-registration.} Both studies were pre-registered before any statistic was computed; GO criteria
+required $|\NEM|\ge0.10$ with an interval excluding zero, a difference from the physics baseline (weather) and
+support from $\beta$. Two deviations are logged (12 valid times dropped because GenCast's store lacks 4 inits;
+the amplitude and probability recalibration added as exploratory). A held-out replication on the other 632
+series is pre-registered as an addendum.
+
+\section{Weather ensembles}\label{sec:weather}
+
+\begin{table}[t]
+\centering\small
+\caption{Normalized excess movement (binary events, 95\% block-bootstrap intervals).}
+\label{tab:weather}
+\begin{tabular}{lccc}
+\toprule
+ & IFS ENS & GenCast / FGN & NeuralGCM ENS \\
+\midrule
+T850 2020 & $-0.023$ [$-0.036$, $-0.010$] & $+0.089$ [$+0.067$, $+0.112$] & $-0.216$ [$-0.233$, $-0.200$] \\
+Z500 2020 & $-0.037$ [$-0.056$, $-0.020$] & $+0.064$ [$+0.043$, $+0.086$] & $-0.222$ [$-0.243$, $-0.203$] \\
+WS850 2020 & $+0.006$ [$-0.007$, $+0.019$] & $+0.091$ [$+0.075$, $+0.109$] & $-0.212$ [$-0.225$, $-0.199$] \\
+Q700 2020 & $+0.038$ [$+0.027$, $+0.051$] & $+0.083$ [$+0.068$, $+0.099$] & $-0.208$ [$-0.222$, $-0.195$] \\
+T2m 2020 & $-0.006$ [$-0.023$, $+0.010$] & $+0.052$ [$+0.033$, $+0.070$] & -- \\
+T850 2022 (FGN) & $-0.073$ [$-0.087$, $-0.057$] & $+0.146$ [$+0.127$, $+0.166$] & -- \\
+T2m 2022 (FGN) & $-0.019$ [$-0.034$, $-0.001$] & $+0.118$ [$+0.095$, $+0.140$] & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{fingerprint.png}
+\caption{Every variable and year shows the same ordering: IFS ENS near zero, GenCast and FGN above, NeuralGCM ENS
+below.}
+\label{fig:fingerprint}
+\end{figure}
+
+\paragraph{Main result.} Table~\ref{tab:weather} and Figure~\ref{fig:fingerprint}. The ordering never changes:
+the physics ensemble is close to rational, GenCast and FGN over-react, NeuralGCM ENS under-reacts by about a
+fifth. The continuous version agrees (T850 2020: $-0.054$, $+0.088$, $-0.232$). IFS ENS on T850 is $+0.020$,
+$-0.016$, $-0.023$, $-0.031$ and $-0.073$ in 2018--2022. The pattern holds in the tropics and both extratropics
+and in every season; NeuralGCM is stickier for rarer events ($-0.26$ at $\pm2$\,sd) and GenCast less jumpy
+($+0.07$). Six different ensemble splits agree within 0.003. Figure~\ref{fig:bylead} shows the statistic by lead.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{nem_by_lead.png}
+\caption{Excess movement by step (newer lead on the axis), with 95\% bands.}
+\label{fig:bylead}
+\end{figure}
+
+\paragraph{Errors confirm the direction.} Slopes of the error on the latest revision at leads $\ge4$ days
+(Figure~\ref{fig:beta}): NeuralGCM ENS $+0.09$ to $+0.30$, rising with lead; FGN $-0.04$ to $-0.08$; GenCast
+$-0.07$ to $+0.01$; IFS ENS $+0.02$ to $+0.10$. Revision autocorrelations agree: positive for NeuralGCM ($+0.04$
+to $+0.09$, momentum), negative for FGN ($-0.03$ to $-0.06$, flip-flop). A one-parameter scaled-update model
+predicts $\beta$ from $\NEM$ alone and fits NeuralGCM ($+0.14$ predicted, $+0.18$ observed on T850; $+0.16$ and
+$+0.14$ on Z500) and GenCast ($-0.04$, $-0.03$). At 1--3 days the slopes depend on the choice of verifying
+analysis, which favours the truth-free statistic.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\linewidth]{cg_beta.png}
+\caption{Error-on-revision slopes; positive means under-reaction.}
+\label{fig:beta}
+\end{figure}
+
+\paragraph{Static or dynamic.} After per-lead recalibration fitted on the first half-year, the test on the second
+half gives (T850, means / events): NeuralGCM $-0.18$ / $-0.17$, FGN $+0.15$ / $+0.16$, GenCast $+0.04$ / $+0.02$
+(the latter not significant), IFS ENS $-0.10$ / $-0.16$ (Figure~\ref{fig:static}). GenCast's jumpiness is mostly
+static---its variance is 14--17\% too small at 1--6 days---while NeuralGCM's and FGN's are dynamic. IFS's
+near-zero raw value hides two opposite errors: short-range over-confidence and medium-range stickiness.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\linewidth]{static_vs_dynamic.png}
+\caption{Excess movement before (light) and after (dark) per-lead recalibration, second half-year.}
+\label{fig:static}
+\end{figure}
+
+\paragraph{Deterministic models.} A single trajectory is not a conditional mean, so deterministic models should
+fail, and they do: at 9 days the error slope ranges from $-0.18$ (FuXi) to $-0.39$ (HRES) for HRES, Pangu, FuXi,
+Keisler and deterministic NeuralGCM, with sign-flipping revisions. Ensembling should remove this. GenCast and FGN
+keep some of it; NeuralGCM ENS overshoots into stickiness although its deterministic sibling is jumpy.
+
+\section{Time-series foundation models}\label{sec:tsfm}
+
+\begin{table}[t]
+\centering\small
+\caption{TSFMs and references on 632 GIFT-Eval series (bootstrap over series).}
+\label{tab:tsfm}
+\begin{tabular}{lccc}
+\toprule
+ & $\NEM$ & $\beta$ & $\NEM$ minus AutoETS \\
+\midrule
+Chronos-Bolt & $+0.45$ [$+0.18$, $+0.77$] & $-0.04$ [$-0.16$, $+0.06$] & $+0.54$ [$+0.32$, $+0.81$] \\
+Chronos-2 & $+0.50$ [$+0.26$, $+0.82$] & $-0.15$ [$-0.23$, $-0.05$] & $+0.59$ [$+0.37$, $+0.87$] \\
+TiRex & $+0.50$ [$+0.27$, $+0.77$] & $-0.17$ [$-0.25$, $-0.08$] & $+0.59$ [$+0.39$, $+0.82$] \\
+TimesFM-2.5 & $+0.46$ [$+0.19$, $+0.79$] & $-0.11$ [$-0.19$, $-0.00$] & $+0.55$ [$+0.30$, $+0.88$] \\
+Moirai-2 & $+0.87$ [$+0.52$, $+1.28$] & $-0.13$ [$-0.22$, $-0.04$] & $+0.96$ [$+0.66$, $+1.37$] \\
+\midrule
+AutoETS & $-0.09$ [$-0.20$, $+0.05$] & $+0.15$ [$+0.06$, $+0.25$] & -- \\
+Gaussian random walk & $+0.28$ [$+0.14$, $+0.42$] & $-0.10$ [$-0.16$, $-0.04$] & $+0.37$ [$+0.24$, $+0.51$] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:tsfm} and Figure~\ref{fig:tsfm}. Every TSFM over-reacts, by 45--87\%, and the error slope confirms
+it for four of five. AutoETS, whose updates are Kalman-like, is close to rational on the same series and slightly
+sticky. A Gaussian random walk, which treats every new point as permanent, over-reacts by 28\%; the TSFMs behave
+more like it than like ETS. At the newest origin all models have similar Brier scores (0.100--0.125; AutoETS
+0.113), so the difference is in updating, not accuracy. The excess is present at most frequencies and for series
+without intermittency ($+0.20$ to $+0.33$), and is largest for monthly data.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.65\linewidth]{tsfm.png}
+\caption{TSFMs (purple) against reference forecasters (grey).}
+\label{fig:tsfm}
+\end{figure}
+
+\section{What the violations cost}\label{sec:cost}
+
+The best one-step correction, fitted on the first half-year, lowers the out-of-sample Brier score by 0.19\%
+(NeuralGCM, T850), 0.24\% (NeuralGCM, Z500) and 0.29\% (FGN), and does nothing for IFS ENS or GenCast; for TSFMs,
+per-step corrections across heterogeneous series do not beat the raw forecasts out of sample. In a stylized
+decision where a user may commit to protection at any lead from 15 to 1 days, at a cost that rises as the event
+approaches, with thresholds optimized per system, correcting the dynamic violation changes the value score by at
+most 0.005. The violations are real and consistent but cheap for these uses. We see them as a diagnostic of how
+learned forecasters update, not as a free source of skill.
+
+\section{Related work}
+
+\emph{Rational expectations.} Martingale tests of forecast efficiency go back to
+\citet{nordhaus1987forecasting}; \citet{patton2012forecast} derive multi-horizon bounds; error-on-revision
+regressions separate under- from over-reaction \citep{coibion2015information,bordalo2020overreaction};
+\citet{augenblick2021belief} introduce the movement--uncertainty identity, and \citet{augenblick2025overinference}
+relate over- and under-reaction to signal strength. \emph{Forecast consistency.} Jumpiness and flip-flop indices
+\citep{zsoter2009jumpiness}, ensemble divergence \citep{richardson2020consistency} and run-to-run changes as
+predictors \citep{marchal2025inconsistency} measure movement without a benchmark; fair scores correct ensemble-size
+bias in verification \citep{ferro2014fair}, and our split-half estimators do the same for movement. Lagged
+ensembles of AI models are benchmarked by \citet{brenowitz2025practical}. \emph{AI weather ensembles} are evaluated
+lead by lead on CRPS, spread--skill and reliability
+\citep{price2025gencast,kochkov2024neuralgcm,alet2025fgn,lang2024aifs,rasp2024weatherbench}. \emph{Forecast
+stability in ML} measures revision size or penalizes revisions not repaid by accuracy, without a normative
+benchmark \citep{godahewa2025forecast,zanotti2025stability,potosnak2025forking}. \emph{Martingale tests of
+learned models} include in-context learning \citep{falck2024martingale} and consistency checks for LLM
+forecasters \citep{paleka2025consistency}.
+
+\section{Discussion and limitations}
+
+Our leading hypothesis is that each learned model's response to new initial information is mis-set---too weak in
+NeuralGCM ENS, too strong in FGN and the TSFMs---whereas a physics model, whose response comes from integrating
+the dynamics, is close to right. A causal test is planned: initialize NeuralGCM from $b+\kappa(a-b)$, with $b$ its
+own 12-hour background and $a$ the new analysis, and check whether $\kappa>1$ removes the stickiness (code in
+\texttt{gpu/}; weights are public). The practical message is that ``less jumpy'' is not ``better'': NeuralGCM ENS
+is the least jumpy system in naive terms and the furthest from rational, and run-to-run consistency should be
+reported relative to uncertainty reduction and corrected for ensemble size.
+
+Limitations: coarse fields, one year per AI weather system, 632 series for TSFMs; systems start from different
+analyses; the martingale property assumes a growing information set, which cycling data assimilation and long
+TSFM contexts satisfy only approximately; and the test detects violations without saying how to fix them, while
+the obvious fixes are worth little.
+
+\paragraph{Reproducibility.} Code, pre-registrations, deviation log, results and figures:
+\url{https://github.com/Pearmaleka/wx-belief-updating}. Extraction reads the public WeatherBench2 bucket.
+
+\begin{thebibliography}{99}\small
+\bibitem[Aksu et al.(2024)]{aksu2024gifteval} T.~Aksu et~al. GIFT-Eval: a benchmark for general time series forecasting model evaluation. arXiv:2410.10393, 2024.
+\bibitem[Alet et al.(2025)]{alet2025fgn} F.~Alet et~al. Skillful joint probabilistic weather forecasting from marginals. arXiv:2506.10772, 2025.
+\bibitem[Augenblick and Rabin(2021)]{augenblick2021belief} N.~Augenblick and M.~Rabin. Belief movement, uncertainty reduction, and rational updating. \emph{Quarterly Journal of Economics}, 136(2):933--985, 2021.
+\bibitem[Augenblick et al.(2025)]{augenblick2025overinference} N.~Augenblick, E.~Lazarus and M.~Thaler. Overinference from weak signals and underinference from strong signals. arXiv:2109.09871, 2025.
+\bibitem[Bordalo et al.(2020)]{bordalo2020overreaction} P.~Bordalo, N.~Gennaioli, Y.~Ma and A.~Shleifer. Overreaction in macroeconomic expectations. \emph{American Economic Review}, 110(9), 2020.
+\bibitem[Brenowitz et al.(2025)]{brenowitz2025practical} N.~Brenowitz et~al. A practical probabilistic benchmark for AI weather models. arXiv:2401.15305, 2025.
+\bibitem[Coibion and Gorodnichenko(2015)]{coibion2015information} O.~Coibion and Y.~Gorodnichenko. Information rigidity and the expectations formation process. \emph{American Economic Review}, 105(8), 2015.
+\bibitem[Falck et al.(2024)]{falck2024martingale} F.~Falck et~al. Is in-context learning in large language models Bayesian? A martingale perspective. \emph{ICML}, 2024.
+\bibitem[Ferro(2014)]{ferro2014fair} C.~Ferro. Fair scores for ensemble forecasts. \emph{QJRMS}, 140, 2014.
+\bibitem[Godahewa et al.(2025)]{godahewa2025forecast} R.~Godahewa, C.~Bergmeir, Z.~Erkin Baz, C.~Zhu, Z.~Song, S.~Garc\'ia and D.~Benavides. On forecast stability. \emph{International Journal of Forecasting}, 41(4):1539--1558, 2025.
+\bibitem[Potosnak et al.(2025)]{potosnak2025forking} W.~Potosnak, M.~Wolff, B.~Oreshkin, M.~Cao, M.~W.~Mahoney, D.~Efimov and K.~G.~Olivares. Forking-sequences. arXiv:2510.04487, 2025.
+\bibitem[Kochkov et al.(2024)]{kochkov2024neuralgcm} D.~Kochkov et~al. Neural general circulation models for weather and climate. \emph{Nature}, 632, 2024.
+\bibitem[Lang et al.(2024)]{lang2024aifs} S.~Lang et~al. AIFS-CRPS: ensemble forecasting using a model trained with a loss function based on the continuous ranked probability score. arXiv:2412.15832, 2024.
+\bibitem[Marchal et al.(2025)]{marchal2025inconsistency} H.~Marchal, F.~Bouttier and O.~Nuissier. Is considering (in)consistency between runs so useless for weather forecasting? \emph{NHESS}, 25:2613--2628, 2025.
+\bibitem[Nordhaus(1987)]{nordhaus1987forecasting} W.~Nordhaus. Forecasting efficiency: concepts and applications. \emph{Review of Economics and Statistics}, 69(4), 1987.
+\bibitem[Paleka et al.(2025)]{paleka2025consistency} D.~Paleka et~al. Consistency checks for language model forecasters. \emph{ICLR}, 2025.
+\bibitem[Patton and Timmermann(2012)]{patton2012forecast} A.~Patton and A.~Timmermann. Forecast rationality tests based on multi-horizon bounds. \emph{JBES}, 30(1), 2012.
+\bibitem[Price et al.(2025)]{price2025gencast} I.~Price et~al. Probabilistic weather forecasting with machine learning. \emph{Nature}, 637, 2025.
+\bibitem[Rasp et al.(2024)]{rasp2024weatherbench} S.~Rasp et~al. WeatherBench 2: a benchmark for the next generation of data-driven global weather models. \emph{JAMES}, 16, 2024.
+\bibitem[Richardson et al.(2020)]{richardson2020consistency} D.~Richardson, H.~Cloke and F.~Pappenberger. Evaluation of the consistency of ECMWF ensemble forecasts. \emph{Geophysical Research Letters}, 47, 2020.
+\bibitem[Zanotti(2025)]{zanotti2025stability} M.~Zanotti. Analyzing the retraining frequency of global forecasting models: towards more stable forecasting systems. arXiv:2506.05776, 2025.
+\bibitem[Zsoter et al.(2009)]{zsoter2009jumpiness} E.~Zsoter, R.~Buizza and D.~Richardson. ``Jumpiness'' of the ECMWF and Met Office EPS control and ensemble-mean forecasts. \emph{Monthly Weather Review}, 137, 2009.
+\end{thebibliography}
+
+\appendix
+\section{Ensemble size}
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.6\linewidth]{ensemble_size.png}
+\caption{Naive (dashed) and split-half (solid) excess movement on random member subsets, T850 2020.}
+\label{fig:size}
+\end{figure}
+
+\end{document}
