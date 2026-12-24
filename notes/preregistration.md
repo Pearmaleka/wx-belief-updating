@@ -106,3 +106,21 @@ Decision:
 ## Deviations
 
 Any change to the above after the first statistic is seen goes in `notes/deviations.md`, with the reason.
+
+## Addendum (2026-12-24, still before any statistic was computed): mechanism analysis
+
+This is secondary and decides nothing on its own. It informs the main-track judgment after a GO.
+
+The question is whether a violation is static miscalibration (wrong spread or bias at each lead, already visible
+to standard verification) or dynamic (the path between runs is inconsistent even after each lead is
+calibrated). It is answered in the continuous version, where both adjustments are linear and the split-half
+estimators stay unbiased. Both adjustments are fitted on valid dates before 2020-07-01 and evaluated on later
+dates:
+
+1. Bias drift: subtract the lead-dependent mean error b_j(g) = mean over training dates of (m_j - y), per grid
+   point and lead, from both half means.
+2. Spread: scale the variance at each lead by alpha_j = E[(y - m_j)^2] / E[v_j] (training dates, pooled over grid
+   points, split-half estimates), so that the spread-skill identity holds at every lead.
+
+Report the continuous NEM on the test dates raw, after (1), and after (1)+(2). A violation that survives (1)+(2)
+is the dynamic part.
