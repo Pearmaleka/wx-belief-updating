@@ -11,20 +11,25 @@ grid, for leads 0..15 days: out/<kappa>/<YYYYMMDD>.npz with array `x` (member, l
 Quick speed check:   python gpu/run_neuralgcm_kappa.py --bench
 Full run (example):  python gpu/run_neuralgcm_kappa.py --start 2020-01-01 --end 2020-03-31 --members 24 --kappas 1.0 1.5
 Needs: pip install neuralgcm gcsfs "zarr>=3" xarray ; a GPU with jax[cuda12] for real runs.
-Tested on CPU up to `encode` (data loading, regridding, increments); the unroll needs more than
-8 GB of host memory to compile, so it was not run here.
+Only T850 and Z500 leave the GPU (selected per step inside the unroll), the next init's ERA5 is
+loaded while the GPU runs, and compiled code is cached under <out>/.jax_cache across restarts.
+Checked on CPU: the whole pipeline traces with jax.eval_shape (output shapes as expected), the
+output path matches the earlier all-variable path, and the main loop (resume, bench) runs with the
+model mocked. The unroll itself compiles only on a GPU (a 2-member bench ran on a Colab T4).
 """
 
 import argparse
 import os
 import pickle
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 os.environ.setdefault("GCSFS_EXPERIMENTAL_ZB_HNS_SUPPORT", "false")
 
 import gcsfs  # noqa: E402
 import jax  # noqa: E402
+import jax.numpy as jnp  # noqa: E402
 import neuralgcm  # noqa: E402
 import numpy as np  # noqa: E402
 import xarray  # noqa: E402
@@ -77,14 +82,37 @@ def wb2_regridder(model):
 _JIT = {}
 
 
-def _compiled(model, name, steps, hours, last_only):
+def _keep(model):
+    """Per-step output hook for unroll: decode, then keep only the SAVE fields as one (var, lon, lat) array.
+
+    Selecting on the GPU keeps the output of a 24-member, 16-lead ensemble at ~100 MB instead of
+    the ~13 GB that all variables on all 37 levels would take in host memory.
+    """
+    levels = np.asarray(model.data_coords.vertical.centers)
+    idx = []
+    for v, p in SAVE:
+        j = int(np.argmin(np.abs(levels - p)))
+        if not np.isclose(levels[j], p):
+            raise ValueError(f"{v}: level {p} not among the model output levels {levels}")
+        idx.append(j)
+
+    def post(state, forcings):
+        out = model.decode(state, forcings)
+        return jnp.stack([out[v][j] for (v, _), j in zip(SAVE, idx, strict=True)])
+
+    return post
+
+
+def _compiled(model, name, steps, hours, last_only, keep=False):
     """One jitted, vmapped encode+unroll per configuration, reused for every init (compiles once)."""
-    key = (name, steps, hours, last_only)
+    key = (name, steps, hours, last_only, keep)
     if key not in _JIT:
+        post = _keep(model) if keep else None
+
         def one(inputs, forcings, all_forcings, rng):
             state = model.encode(inputs, forcings, rng)
             _, pred = model.unroll(state, all_forcings, steps=steps, timedelta=np.timedelta64(hours, "h"),
-                                   start_with_input=True)
+                                   start_with_input=True, post_process_fn=post)
             return jax.tree_util.tree_map(lambda x: x[-1], pred) if last_only else pred
 
         _JIT[key] = jax.jit(jax.vmap(one, in_axes=(None, None, None, 0)))
@@ -92,37 +120,37 @@ def _compiled(model, name, steps, hours, last_only):
 
 
 def ensemble(model, inputs, forcings, all_forcings, keys, days, batch):
-    """Members from one initial state, in chunks of `batch` (forcings persisted from the init)."""
-    run = _compiled(model, "ens", days + 1, 24, False)
-    parts = [jax.device_get(run(inputs, forcings, all_forcings, keys[i:i + batch]))
-             for i in range(0, len(keys), batch)]
-    return {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
+    """SAVE fields of every member on the model grid, (member, lead, var, lon, lat), in chunks of `batch`.
+
+    Forcings (SST, sea ice) are persisted from the init time.
+    """
+    run = _compiled(model, "ens", days + 1, 24, False, keep=True)
+    return np.concatenate([np.asarray(jax.device_get(run(inputs, forcings, all_forcings, keys[i:i + batch])))
+                           for i in range(0, len(keys), batch)])
 
 
-def pick(model, preds, rg):
-    out = []
-    times = np.arange(preds["temperature"].shape[1]) * 24
-    for i in range(preds["temperature"].shape[0]):
-        member = jax.tree_util.tree_map(lambda x, i=i: x[i], preds)
-        ds = model.data_to_xarray(member, times=times)
-        vs = [ds[v].sel(level=lev, drop=True) for v, lev in SAVE]
-        arr = xarray.concat(vs, dim="var")
-        tdim = [d for d in arr.dims if d not in ("var", "longitude", "latitude")][0]
-        arr = arr.transpose(tdim, "var", "longitude", "latitude")
-        out.append(xarray_utils.regrid(arr, rg).values if rg is not None else arr.values)
-    return np.stack(out).astype(np.float16)  # (member, lead, var, lon, lat)
+def pick(preds, rg):
+    """Model grid -> WeatherBench2 64x32 (conservative), float32 (member, lead, var, lon, lat)."""
+    return np.asarray(rg(preds), dtype=np.float32)
 
 
-def background(model, gcs, t, n=4, seed=0):
-    """Mean of n 12 h forecasts from ERA5 at t-12h, as model inputs at time t."""
-    prev = np.datetime64(t) - np.timedelta64(12, "h")
-    ds = era5_on_model_grid(model, gcs, [prev])
-    inputs = model.inputs_from_xarray(ds.isel(time=0))
-    forc = model.forcings_from_xarray(ds.isel(time=0))
-    all_forc = model.forcings_from_xarray(ds.head(time=1))
+def load_init(model, gcs, t):
+    """ERA5 on the model grid at the init time t, and at t-12h where the background forecast starts."""
+    return era5_on_model_grid(model, gcs, [t]), era5_on_model_grid(model, gcs, [t - np.timedelta64(12, "h")])
+
+
+def background(model, prev, n=4, seed=0):
+    """Mean of n 12 h forecasts started from ERA5 at t-12h (dataset `prev`), as model inputs at time t."""
+    inputs = model.inputs_from_xarray(prev.isel(time=0))
+    forc = model.forcings_from_xarray(prev.isel(time=0))
+    all_forc = model.forcings_from_xarray(prev.head(time=1))
     keys = jax.random.split(jax.random.key(10_000 + seed), n)
     preds = jax.device_get(_compiled(model, "bg", 2, 12, True)(inputs, forc, all_forc, keys))  # the 12 h state
     return {k: np.asarray(v).mean(0) for k, v in preds.items() if k in model.input_variables}
+
+
+def _tag(t):
+    return str(t)[:10].replace("-", "")
 
 
 def main():
@@ -134,40 +162,66 @@ def main():
     ap.add_argument("--days", type=int, default=15)
     ap.add_argument("--out", default="ngcm_kappa")
     ap.add_argument("--batch", type=int, default=8, help="members per GPU batch; lower it if GPU memory runs out")
-    ap.add_argument("--bench", action="store_true", help="1 init, 2 members, 1 day; prints timings")
+    ap.add_argument("--bench", action="store_true", help="1 init, one batch of members, 2 days; prints timings")
+    ap.add_argument("--cache", default=None, help="persistent JAX compilation cache (default <out>/.jax_cache)")
     a = ap.parse_args()
     if a.bench:
         a.start = a.end = "2020-02-14"
-        a.members, a.days, a.kappas = 2, 1, [1.0, 1.5]
+        a.members, a.days, a.kappas = a.batch, 2, [1.0, 1.5]
+    if a.cache != "":
+        # compiled executables survive restarts (a Colab reconnect skips the 10+ minute compile)
+        cache = Path(a.cache or Path(a.out) / ".jax_cache")
+        cache.mkdir(parents=True, exist_ok=True)
+        jax.config.update("jax_compilation_cache_dir", str(cache))
+    print(jax.devices(), flush=True)
     gcs = gcsfs.GCSFileSystem(token="anon")
     model = load_model(gcs)
     rg, _, _ = wb2_regridder(model)
     inits = np.arange(np.datetime64(a.start), np.datetime64(a.end) + np.timedelta64(1, "D"), np.timedelta64(1, "D"))
     print(f"{len(inits)} inits x {len(a.kappas)} kappas x {a.members} members x {a.days} days", flush=True)
+    work = []
     for t in inits:
         t = np.datetime64(t, "h")
-        todo = [k for k in a.kappas if not (Path(a.out) / f"{k:g}" / f"{str(t)[:10].replace('-', '')}.npz").exists()]
-        if not todo:
-            continue
+        todo = list(a.kappas) if a.bench else [
+            k for k in a.kappas if not (Path(a.out) / f"{k:g}" / f"{_tag(t)}.npz").exists()]
+        if todo:
+            work.append((t, todo))
+    print(f"{len(work)} inits to run ({len(inits) - len(work)} already done)", flush=True)
+    pool = ThreadPoolExecutor(1)  # loads the next init's ERA5 while the GPU works on the current one
+    nxt = pool.submit(load_init, model, gcs, work[0][0]) if work else None
+    start = time.time()
+    for n, (t, todo) in enumerate(work):
         t0 = time.time()
-        ds = era5_on_model_grid(model, gcs, [t])
+        ds, prev = nxt.result()
+        if n + 1 < len(work):
+            nxt = pool.submit(load_init, model, gcs, work[n + 1][0])
         inputs = model.inputs_from_xarray(ds.isel(time=0))
         forc = model.forcings_from_xarray(ds.isel(time=0))
         all_forc = model.forcings_from_xarray(ds.head(time=1))
-        bg = background(model, gcs, t)
+        bg = background(model, prev)
         t1 = time.time()
+        data = t1 - t0
         for k in todo:
             x0 = {v: (bg[v] + k * (np.asarray(inputs[v]) - bg[v])) if v in bg else inputs[v] for v in inputs}
             seed = int((t - np.datetime64("2000-01-01T00", "h")).astype(int))
-            keys = jax.random.split(jax.random.key(seed), a.members)
+            keys = jax.random.split(jax.random.key(seed), a.members)  # same keys for every kappa (paired)
             preds = ensemble(model, x0, forc, all_forc, keys, a.days, a.batch)
-            x = pick(model, preds, rg)
+            x = pick(preds, rg)
             d = Path(a.out) / f"{k:g}"
             d.mkdir(parents=True, exist_ok=True)
-            np.savez_compressed(d / f"{str(t)[:10].replace('-', '')}.npz", x=x, init=str(t), kappa=k,
+            np.savez_compressed(d / f"{_tag(t)}.npz", x=x, init=str(t), kappa=k,
                                 vars=np.array([f"{v}{lev}" for v, lev in SAVE]))
-            print(f"{t} kappa={k:g}: {x.shape} data {t1 - t0:.0f}s, run {time.time() - t1:.0f}s", flush=True)
+            run = time.time() - t1
+            print(f"{t} kappa={k:g}: {x.shape} data+background {data:.0f}s, run {run:.0f}s", flush=True)
             t1 = time.time()
+        left = (time.time() - start) / (n + 1) * (len(work) - n - 1) / 3600
+        print(f"[{n + 1}/{len(work)}] done, about {left:.1f} h left", flush=True)
+    if a.bench:
+        # kappa=1 includes compilation; kappa=1.5 reuses it, so its time is the steady-state cost
+        per = run / (a.members * a.days)
+        print(f"steady state: {per:.2f} s per member-day at batch {a.batch}; "
+              f"91 inits x 2 kappas x 24 members x 15 days ~ {per * 91 * 2 * 24 * 15 / 3600:.1f} h of model time "
+              f"(plus the background run, at most {data:.0f}s per init)", flush=True)
 
 
 if __name__ == "__main__":
