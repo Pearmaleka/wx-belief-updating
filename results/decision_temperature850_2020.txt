@@ -1,0 +1,8 @@
+ifs_ens   c0=0.05 g=0.0 value raw 0.663  recal 0.681  recal+cg 0.680
+ifs_ens   c0=0.05 g=1.0 value raw 0.451  recal 0.452  recal+cg 0.454
+ifs_ens   c0=0.05 g=3.0 value raw 0.156  recal 0.167  recal+cg 0.165
+ifs_ens   c0=0.1  g=0.0 value raw 0.747  recal 0.757  recal+cg 0.755
+ifs_ens   c0=0.1  g=1.0 value raw 0.550  recal 0.553  recal+cg 0.552
+ifs_ens   c0=0.1  g=3.0 value raw 0.300  recal 0.305  recal+cg 0.303
+ifs_ens   c0=0.2  g=0.0 value raw 0.793  recal 0.800  recal+cg 0.798
+ifs_ens   c0=0.2  g=1.0 value raw 0.581  recal 0.580  recal+cg 0.579
