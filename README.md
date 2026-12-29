@@ -47,7 +47,8 @@ What it means:
 
 1. **The AI ensembles fail in opposite directions.** NeuralGCM ENS is sticky: it moves 22% less than its own
    uncertainty reduction implies. FGN is jumpy (+15%), and its consecutive revisions are negatively correlated
-   (flip-flop). GenCast is mildly jumpy. The physics ensemble is closest to rational.
+   (flip-flop). GenCast is mildly jumpy. The physics ensemble is closest to rational in raw terms, but partly because
+   short-range over-reaction and medium-range stickiness cancel: after recalibration it is sticky on T850 too.
 2. **Errors confirm it.** In a Coibion-Gorodnichenko regression of the forecast error on the latest revision,
    0 means rational. For leads of 4 days and more, verified against the analysis each system starts from:
    - NeuralGCM: +0.09 to +0.30 (it should have moved further);
@@ -87,7 +88,7 @@ Pooled result over 1264 series:
 |---|---|---|---|---|---|
 | Chronos-Bolt | +0.28 [+0.13, +0.44] | +0.03 [-0.06, +0.11] | +0.27 [+0.11, +0.41] | +0.45 | +0.15 |
 | Chronos-2 | +0.36 [+0.22, +0.54] | -0.07 [-0.13, +0.00] | +0.36 [+0.20, +0.51] | +0.50 | +0.26 |
-| TiRex | +0.41 [+0.28, +0.58] | -0.08 [-0.14, -0.01] | +0.41 [+0.25, +0.57] | +0.50 | +0.34 |
+| TiRex | +0.41 [+0.27, +0.58] | -0.08 [-0.14, -0.01] | +0.41 [+0.25, +0.56] | +0.50 | +0.33 |
 | TimesFM-2.5 | +0.42 [+0.24, +0.63] | -0.06 [-0.13, +0.01] | +0.41 [+0.23, +0.61] | +0.46 | +0.38 |
 | Moirai-2 | +0.79 [+0.59, +1.04] | -0.07 [-0.15, -0.01] | +0.79 [+0.57, +1.04] | +0.87 | +0.72 |
 | AutoETS (classical) | +0.00 [-0.10, +0.13] | +0.16 [+0.09, +0.24] | – | -0.09 | +0.11 |

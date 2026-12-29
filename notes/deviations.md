@@ -9,7 +9,7 @@ binary frequencies had silently counted the NaN members as "no event", which sho
 Fix: drop every valid time whose 15-forecast stream has a missing cell, for all three systems, so the
 comparison stays paired. The rule is mechanical and decided before seeing the corrected numbers. The first
 run is kept as results/pilot_temperature850_2020_unmasked.{json,txt}. IFS ENS and NeuralGCM ENS have no missing
-cells, so their numbers change only through the 16 dropped valid times.
+cells, so their numbers change only through the 12 dropped valid times (the 16 missing init-lead cells fall on 12 of them).
 
 ## 2. Exploratory extension of the mechanism analysis (added after the pilot result)
 

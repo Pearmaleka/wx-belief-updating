@@ -1,7 +1,14 @@
 """Analyse the GPU runs of gpu/run_neuralgcm_kappa.py: excess movement, CG slope and skill per kappa.
 
 python experiments/kappa_analysis.py --runs path/to/ngcm_kappa --var temperature850
-Each run directory holds <kappa>/<YYYYMMDD>.npz with x of shape (member, lead 0..15, var, 64, 32).
+python experiments/kappa_analysis.py --wb2-only --var temperature850     # WeatherBench2 baseline alone
+
+Each run directory holds <kappa>/<YYYYMMDD>.npz with x of shape (member, lead 0..L, var, 64, 32), one file per
+00z init. Runs may be partial: missing inits are skipped and only valid days with every lead present are used.
+
+The WeatherBench2 NeuralGCM ENS forecasts are cut to the same design (00z inits, leads 1..L days, the same valid
+days) as a baseline for kappa = 1: with the first K members (the GPU run's ensemble size, split K/2 + K/2), and with
+all 50 members where the member extract exists (T850); for Z500 only the 25 + 25 half-ensemble fields exist.
 """
 
 import argparse
@@ -17,12 +24,16 @@ sys.path.insert(0, str(ROOT / "src"))
 from wxb import data, stats  # noqa: E402
 
 VARS = {"temperature850": ("temperature", 850, 0), "geopotential500": ("geopotential", 500, 1)}
+DAY = np.timedelta64(1, "D")
+LAT = np.linspace(-87.1875, 87.1875, 32)
+W = np.cos(np.deg2rad(np.broadcast_to(LAT, (64, 32)).reshape(-1)))
 
 
-def load_runs(d: Path, vi: int):
+def load_run(d: Path, vi: int):
+    """Raw forecasts of one kappa: daily 00z inits (first..last file), (n_init, L, K, 64, 32), NaN where missing."""
     files = sorted(d.glob("*.npz"))
     inits = np.array([np.datetime64(f"{f.stem[:4]}-{f.stem[4:6]}-{f.stem[6:]}T00", "ns") for f in files])
-    full = np.arange(inits[0], inits[-1] + np.timedelta64(1, "D"), np.timedelta64(1, "D")).astype("datetime64[ns]")
+    full = np.arange(inits[0], inits[-1] + DAY, DAY).astype("datetime64[ns]")
     x0 = np.load(files[0])["x"]
     K, L = x0.shape[0], x0.shape[1] - 1
     arr = np.full((len(full), L, K, 64, 32), np.nan, np.float32)
@@ -32,81 +43,146 @@ def load_runs(d: Path, vi: int):
     return full, arr
 
 
+def standardize_run(x, inits, mu, sd):
+    z = np.empty_like(x)
+    for j in range(x.shape[1]):
+        z[:, j] = data.standardize(x[:, j], inits + (j + 1) * DAY, mu, sd)
+    return z
+
+
+def terms_from_fields(f: dict, inits: np.ndarray, L: int, truth_fn, keep_valid=None):
+    """Half-ensemble fields (n_init, L, G) on daily 00z inits -> per-valid-day sums for NEM, CG and skill."""
+    st = {k: stats.to_streams(np.asarray(v, dtype=np.float32), L, per_day=1) for k, v in f.items()}
+    valid = inits[L - 1:] + DAY
+    ok = np.isfinite(st["mA"]).all(axis=(1, 2)) & np.isfinite(st["mB"]).all(axis=(1, 2))
+    if keep_valid is not None:
+        ok &= np.isin(valid, keep_valid)
+    st = {k: v[ok] for k, v in st.items()}
+    valid = valid[ok]
+    tt, y = truth_fn(valid)
+    o_hi, o_lo = (y > data.THRESH).astype(np.float32), (y < -data.THRESH).astype(np.float32)
+    hi = stats.binary_terms(st["pA_hi"], st["pB_hi"], o_hi, W)
+    lo = stats.binary_terms(st["pA_lo"], st["pB_lo"], o_lo, W)
+    pooled = {k: hi[k] + lo[k] for k in hi}
+    cont = stats.continuous_terms(st["mA"], st["mB"], st["s2A"], st["s2B"], y, W)
+    return dict(pooled=pooled, cont=cont, valid=valid)
+
+
+def wb2_baseline(tag: str, var_idx_K: int, inits_wanted: np.ndarray, L: int):
+    """WeatherBench2 NeuralGCM ENS cut to the run design. Returns {name: half-ensemble fields (n_init, L, G)}."""
+    out = {}
+    md = data.DATA / f"members_ngcm_ens_2020_{tag}"
+    fd = data.DATA / f"ngcm_ens_2020_{tag}"
+    if (md / "COMPLETE").exists():
+        it = np.load(md / "init_times.npy")
+        rows = np.searchsorted(it, inits_wanted)
+        assert (it[rows] == inits_wanted).all(), "WB2 extract lacks some inits"
+        z = np.load(md / "members.npy", mmap_mode="r")
+        sub = np.asarray(z[rows, :L]).astype(np.float32).reshape(len(rows), L, z.shape[2], -1)
+        K = var_idx_K
+        out[f"wb2_K{K}"] = data.fields_from_members(sub[:, :, :K], np.arange(K // 2), np.arange(K // 2, K))
+        out["wb2_K50"] = data.fields_from_members(sub, np.arange(25), np.arange(25, 50))
+    elif (fd / "COMPLETE").exists():
+        it = np.load(fd / "init_times.npy")
+        rows = np.searchsorted(it, inits_wanted)
+        assert (it[rows] == inits_wanted).all(), "WB2 extract lacks some inits"
+        out["wb2_K50"] = {k: np.asarray(np.load(fd / f"{k}.npy", mmap_mode="r")[rows, :L]).reshape(len(rows), L, -1)
+                          for k in data.FIELDS}
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--runs", required=True)
+    ap.add_argument("--runs", default=None, help="run directory with one sub-folder per kappa")
     ap.add_argument("--var", default="temperature850", choices=list(VARS))
+    ap.add_argument("--wb2-only", action="store_true", help="baseline only, on the planned design")
+    ap.add_argument("--start", default="2020-01-01")
+    ap.add_argument("--end", default="2020-03-31")
+    ap.add_argument("--lead-days", type=int, default=10)
+    ap.add_argument("--K", type=int, default=16)
+    ap.add_argument("--block", type=int, default=14, help="bootstrap block length in days")
     ap.add_argument("--B", type=int, default=500)
     a = ap.parse_args()
     var, level, vi = VARS[a.var]
     mu, sd = data.climatology(var, level)
-    lat = np.linspace(-87.1875, 87.1875, 32)
-    w = np.cos(np.deg2rad(np.broadcast_to(lat, (64, 32)).reshape(-1)))
-    out, terms = {}, {}
-    for kd in sorted(Path(a.runs).iterdir(), key=lambda p: float(p.name)):
-        inits, x = load_runs(kd, vi)
-        n_init, L, K = x.shape[:3]
-        valid_lead = inits[:, None] + (np.arange(1, L + 1) * np.timedelta64(1, "D"))[None]
-        z = np.empty_like(x)
-        for j in range(L):
-            z[:, j] = data.standardize(x[:, j], valid_lead[:, j], mu, sd)
-        f = data.fields_from_members(z.reshape(n_init, L, K, -1), np.arange(K // 2), np.arange(K // 2, K))
-        st = {k: stats.to_streams(v, L, per_day=1) for k, v in f.items()}
-        valid = inits[L - 1:] + np.timedelta64(1, "D")
-        ok = np.isfinite(st["mA"]).all(axis=(1, 2))
-        st = {k: v[ok] for k, v in st.items()}
-        valid = valid[ok]
-        tt, y = data.truth(var, level, str(valid[0]), str(valid[-1]), mu, sd)
+    cache = {}
+
+    def truth_fn(valid):
+        key = (str(valid[0]), str(valid[-1]))
+        if key not in cache:
+            cache[key] = data.truth(var, level, str(valid[0])[:13], str(valid[-1])[:13], mu, sd)
+        tt, y = cache[key]
         ti = np.searchsorted(tt, valid)
-        y = y[ti].reshape(len(valid), -1)
-        o_hi, o_lo = (y > data.THRESH).astype(np.float32), (y < -data.THRESH).astype(np.float32)
-        hi = stats.binary_terms(st["pA_hi"], st["pB_hi"], o_hi, w)
-        lo = stats.binary_terms(st["pA_lo"], st["pB_lo"], o_lo, w)
-        pooled = {k: hi[k] + lo[k] for k in hi}
-        cont = stats.continuous_terms(st["mA"], st["mB"], st["s2A"], st["s2B"], y, w)
-        terms[kd.name] = dict(pooled=pooled, cont=cont, valid=valid)
-        r = {k: stats.summarize(t) for k, t in (("pooled", pooled), ("cont", cont))}
-        # skill: infinite-ensemble Brier (pooled events) and ensemble-mean MSE, leads 1-15
-        out[kd.name] = dict(n_valid=int(len(valid)), K=int(K),
-                            nem_bin=float(r["pooled"]["nem_int"]), nem_cont=float(r["cont"]["nem_int"]),
-                            beta_cont=r["cont"]["beta"].tolist(),
-                            brier=(pooled["BS"].sum(0) / pooled["N"].sum()).tolist(),
-                            mse=(cont["BS"].sum(0) / cont["N"].sum()).tolist())
-    # paired bootstrap over 14-day blocks of common valid days
+        assert (tt[ti] == valid).all()
+        return tt[ti], y[ti].reshape(len(valid), -1)
+
+    terms, meta = {}, {}
+    common = None
+    if not a.wb2_only:
+        for kd in sorted(Path(a.runs).iterdir(), key=lambda p: float(p.name)):
+            if not kd.is_dir() or not any(kd.glob("*.npz")):
+                continue
+            inits, x = load_run(kd, vi)
+            L, K = x.shape[1], x.shape[2]
+            z = standardize_run(x, inits, mu, sd).reshape(len(inits), L, K, -1)
+            f = data.fields_from_members(z, np.arange(K // 2), np.arange(K // 2, K))
+            t = terms_from_fields(f, inits, L, truth_fn)
+            name = f"kappa_{kd.name}"
+            terms[name], meta[name] = t, dict(K=int(K), L=int(L), inits=f"{inits[0]}..{inits[-1]}")
+            common = t["valid"] if common is None else np.intersect1d(common, t["valid"])
+        a.lead_days, a.K = L, K
+    L = a.lead_days
+    if common is None:
+        inits_w = np.arange(np.datetime64(a.start), np.datetime64(a.end) + DAY, DAY).astype("datetime64[ns]")
+    else:
+        inits_w = np.arange(common[0] - L * DAY, common[-1], DAY).astype("datetime64[ns]")
+    for name, f in wb2_baseline(a.var, a.K, inits_w, L).items():
+        terms[name] = terms_from_fields(f, inits_w, L, truth_fn, keep_valid=common)
+        meta[name] = dict(K=int(name.split("K")[1]), L=int(L), inits=f"{inits_w[0]}..{inits_w[-1]}")
+    for t in terms.values():
+        common = t["valid"] if common is None else np.intersect1d(common, t["valid"])
     keys = list(terms)
-    common = terms[keys[0]]["valid"]
-    for k in keys[1:]:
-        common = np.intersect1d(common, terms[k]["valid"])
-    blocks = stats.blocks_from_valid(common, 14)
-    rng = np.random.default_rng(0)
+    idx_of = {k: np.searchsorted(terms[k]["valid"], common) for k in keys}
+    out = {}
+    for k in keys:
+        t = terms[k]
+        ii = idx_of[k]
+        r = {n: stats.summarize(t[n], ii) for n in ("pooled", "cont")}
+        out[k] = dict(meta[k], n_valid=int(len(common)), valid=f"{common[0]}..{common[-1]}",
+                      nem_bin=float(r["pooled"]["nem_int"]), nem_cont=float(r["cont"]["nem_int"]),
+                      nem_bin_lead=r["pooled"]["nem_lead"].tolist(), beta_cont=r["cont"]["beta"].tolist(),
+                      brier=float(t["pooled"]["BS"][ii].sum() / t["pooled"]["N"][ii].sum()),
+                      mse=float(t["cont"]["BS"][ii].sum() / t["cont"]["N"][ii].sum()))
+    # paired block bootstrap over common valid days
+    blocks = stats.blocks_from_valid(common, a.block)
     ub = np.unique(blocks)
     mem = [np.where(blocks == b)[0] for b in ub]
-    idx_of = {k: np.searchsorted(terms[k]["valid"], common) for k in keys}
+    rng = np.random.default_rng(0)
     boots = {k: [] for k in keys}
     for _ in range(a.B):
         pick = np.concatenate([mem[i] for i in rng.integers(0, len(ub), len(ub))])
         for k in keys:
-            t = terms[k]
-            ii = idx_of[k][pick]
-            boots[k].append([stats.summarize(t["pooled"], ii)["nem_int"], stats.summarize(t["cont"], ii)["nem_int"],
-                             t["pooled"]["BS"][ii].sum() / t["pooled"]["N"][ii].sum(),
-                             t["cont"]["BS"][ii].sum() / t["cont"]["N"][ii].sum()])
+            t, ii = terms[k], idx_of[k][pick]
+            boots[k].append([stats.summarize(t["pooled"], ii)["nem_int"], stats.summarize(t["cont"], ii)["nem_int"]])
     base = keys[0]
+    b0 = np.array(boots[base])
     for k in keys:
         b = np.array(boots[k])
+        out[k]["n_blocks"] = int(len(ub))
         out[k]["nem_bin_ci"] = np.percentile(b[:, 0], [2.5, 97.5]).tolist()
         out[k]["nem_cont_ci"] = np.percentile(b[:, 1], [2.5, 97.5]).tolist()
         if k != base:
-            b0 = np.array(boots[base])
-            out[k]["brier_change_vs_base"] = np.percentile(b[:, 2] / b0[:, 2] - 1, [2.5, 50, 97.5]).tolist()
-            out[k]["mse_change_vs_base"] = np.percentile(b[:, 3] / b0[:, 3] - 1, [2.5, 50, 97.5]).tolist()
+            out[k][f"nem_bin_minus_{base}_ci"] = np.percentile(b[:, 0] - b0[:, 0], [2.5, 50, 97.5]).tolist()
+    print(f"{a.var}: {len(common)} valid days {str(common[0])[:10]}..{str(common[-1])[:10]}, leads 1-{L}, "
+          f"{len(ub)} blocks of {a.block} days")
     for k, v in out.items():
-        print(f"kappa {k}: NEM binary {v['nem_bin']:+.3f} {np.round(v['nem_bin_ci'], 3)}"
-              f"  continuous {v['nem_cont']:+.3f} {np.round(v['nem_cont_ci'], 3)}  n={v['n_valid']}")
-        if "brier_change_vs_base" in v:
-            print(f"   Brier change vs kappa {base}: {np.round(np.array(v['brier_change_vs_base']) * 100, 2)} %;"
-                  f" MSE change {np.round(np.array(v['mse_change_vs_base']) * 100, 2)} %")
-    (ROOT / "results" / f"kappa_{a.var}.json").write_text(json.dumps(out, indent=1))
+        line = (f"  {k:12s} K={v['K']:2d}  NEM binary {v['nem_bin']:+.3f} {np.round(v['nem_bin_ci'], 3)}"
+                f"  continuous {v['nem_cont']:+.3f} {np.round(v['nem_cont_ci'], 3)}")
+        if f"nem_bin_minus_{base}_ci" in v:
+            line += f"  minus {base}: {np.round(v[f'nem_bin_minus_{base}_ci'], 3)}"
+        print(line)
+    tag = "wb2_baseline" if a.wb2_only else "kappa"
+    (ROOT / "results" / f"{tag}_{a.var}.json").write_text(json.dumps(out, indent=1))
 
 
 if __name__ == "__main__":

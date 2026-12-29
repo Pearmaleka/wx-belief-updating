@@ -13,7 +13,7 @@
 \graphicspath{{../results/figures/}}
 \newcommand{\NEM}{\mathrm{NEM}}
 
-\title{Sticky and jumpy: learned forecasters fail a rational-updating test\\that physics and classical models pass}
+\title{Sticky and jumpy: learned forecasters fail\\a rational-updating test}
 \author{Le Nam Khanh\\The Hong Kong Polytechnic University}
 \date{Draft, 24 December 2026}
 
@@ -28,11 +28,11 @@ into a test for probabilistic forecasters that needs no observations between run
 the law of total variance, and give split-half estimators that are unbiased for ensembles of any size. Without
 the correction, sampling noise dominates: the naive statistic is biased upward by roughly $25/K$ for $K$ members.
 On WeatherBench2, the physics-based IFS ensemble stays within $\pm0.08$ of rational across five variables and
-five years. FGN and GenCast move 5--15\% more than the information justifies, and NeuralGCM ENS moves about 22\%
+five years in raw terms, partly because short-range over-reaction and medium-range stickiness cancel. FGN and GenCast move 5--15\% more than the information justifies, and NeuralGCM ENS moves about 22\%
 less in all four of its variables. On 1264 GIFT-Eval series, five time-series foundation models move 28--79\% too
 much, while AutoETS is within 10\% of rational; a pre-registered replication on a held-out half confirms the sign but
 not always the gap to AutoETS. Forecast errors confirm the direction for most systems. For
-NeuralGCM and FGN the violation survives per-lead recalibration of bias, amplitude, spread and event
+NeuralGCM, FGN and, on T850, IFS ENS the violation survives per-lead recalibration of bias, amplitude, spread and event
 probabilities, so standard verification cannot see it. The violations are sharp statistically but small in
 Brier terms; we report that, and a null decision analysis, alongside the main findings.
 \end{abstract}
@@ -59,8 +59,9 @@ estimators that are unbiased for any ensemble size; the naive estimate is domina
 (ii) A decomposition of violations into static miscalibration, which per-lead verification sees, and dynamic
 inconsistency between runs, which it does not; under calibrated spread the truth-free statistic and the
 error-on-revision slope of \citet{coibion2015information} are linked by $\NEM=-2\beta/(1+2\beta)$.
-(iii) Weather ensembles: IFS ENS is close to rational in all 7 variable-years and in each of 5 years; GenCast and
-FGN over-react; NeuralGCM ENS is sticky; the NeuralGCM and FGN violations survive recalibration
+(iii) Weather ensembles: in raw terms IFS ENS is close to rational in all 7 variable-years and in each of 5 years;
+GenCast and FGN over-react; NeuralGCM ENS is sticky; the NeuralGCM and FGN violations survive recalibration, and
+so does a medium-range stickiness of IFS ENS on T850
 (Section~\ref{sec:weather}).
 (iv) Time-series foundation models: all five over-react, while a classical state-space model on the same series
 is close to rational at similar accuracy; the effect is weaker and sample-dependent (Section~\ref{sec:tsfm}).
@@ -166,7 +167,7 @@ below.}
 \end{figure}
 
 \paragraph{Main result.} Table~\ref{tab:weather} and Figure~\ref{fig:fingerprint}. The ordering never changes:
-the physics ensemble is close to rational, GenCast and FGN over-react, NeuralGCM ENS under-reacts by about a
+in raw terms the physics ensemble is close to rational, GenCast and FGN over-react, NeuralGCM ENS under-reacts by about a
 fifth. The continuous version agrees (T850 2020: $-0.054$, $+0.088$, $-0.232$). IFS ENS on T850 is $+0.020$,
 $-0.016$, $-0.023$, $-0.031$ and $-0.073$ in 2018--2022. The pattern holds in the tropics and both extratropics
 and in every season; NeuralGCM is stickier for rarer events ($-0.26$ at $\pm2$\,sd) and GenCast less jumpy
@@ -225,7 +226,7 @@ pilot and replication halves.}
 \midrule
 Chronos-Bolt & $+0.28$ [$+0.13$, $+0.44$] & $+0.03$ [$-0.06$, $+0.11$] & $+0.27$ [$+0.11$, $+0.41$] & $+0.45$ & $+0.15$ \\
 Chronos-2 & $+0.36$ [$+0.22$, $+0.54$] & $-0.07$ [$-0.13$, $+0.00$] & $+0.36$ [$+0.20$, $+0.51$] & $+0.50$ & $+0.26$ \\
-TiRex & $+0.41$ [$+0.28$, $+0.58$] & $-0.08$ [$-0.14$, $-0.01$] & $+0.41$ [$+0.25$, $+0.57$] & $+0.50$ & $+0.34$ \\
+TiRex & $+0.41$ [$+0.27$, $+0.58$] & $-0.08$ [$-0.14$, $-0.01$] & $+0.41$ [$+0.25$, $+0.56$] & $+0.50$ & $+0.33$ \\
 TimesFM-2.5 & $+0.42$ [$+0.24$, $+0.63$] & $-0.06$ [$-0.13$, $+0.01$] & $+0.41$ [$+0.23$, $+0.61$] & $+0.46$ & $+0.38$ \\
 Moirai-2 & $+0.79$ [$+0.59$, $+1.04$] & $-0.07$ [$-0.15$, $-0.01$] & $+0.79$ [$+0.57$, $+1.04$] & $+0.87$ & $+0.72$ \\
 \midrule
@@ -285,8 +286,9 @@ forecasters \citep{paleka2025consistency}.
 \section{Discussion and limitations}
 
 Our leading hypothesis is that each learned model's response to new initial information is mis-set---too weak in
-NeuralGCM ENS, too strong in FGN and the TSFMs---whereas a physics model, whose response comes from integrating
-the dynamics, is close to right. A causal test is planned: initialize NeuralGCM from $b+\kappa(a-b)$, with $b$ its
+NeuralGCM ENS, too strong in FGN and the TSFMs. The physics ensemble is no clean benchmark: its near-zero raw value combines short-range over-reaction with
+medium-range stickiness, and after recalibration its T850 events are about as sticky as NeuralGCM's ($-0.16$
+against $-0.17$). A causal test is planned: initialize NeuralGCM from $b+\kappa(a-b)$, with $b$ its
 own 12-hour background and $a$ the new analysis, and check whether $\kappa>1$ removes the stickiness (code in
 \texttt{gpu/}; weights are public). The practical message is that ``less jumpy'' is not ``better'': NeuralGCM ENS
 is the least jumpy system in naive terms and the furthest from rational, and run-to-run consistency should be
