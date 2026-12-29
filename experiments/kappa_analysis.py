@@ -164,7 +164,7 @@ def main():
         for k in keys:
             t, ii = terms[k], idx_of[k][pick]
             boots[k].append([stats.summarize(t["pooled"], ii)["nem_int"], stats.summarize(t["cont"], ii)["nem_int"]])
-    base = keys[0]
+    base = "kappa_1" if "kappa_1" in keys else keys[0]  # differences are against kappa = 1 when it ran
     b0 = np.array(boots[base])
     for k in keys:
         b = np.array(boots[k])
