@@ -22,6 +22,7 @@ model mocked. The unroll itself compiles only on a GPU (a 2-member bench ran on 
 import argparse
 import os
 import pickle
+import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -165,6 +166,8 @@ def main():
     ap.add_argument("--batch", type=int, default=8, help="members per GPU batch; lower it if GPU memory runs out")
     ap.add_argument("--bench", action="store_true", help="1 init, one batch of members, 2 days; prints timings")
     ap.add_argument("--cache", default="", help="persistent JAX compilation cache directory (off by default)")
+    ap.add_argument("--no-chain", action="store_true",
+                    help="under SLURM, do not submit a follow-on job for the work this job may not finish")
     a = ap.parse_args()
     if a.bench:
         a.start = a.end = "2020-02-14"
@@ -179,14 +182,33 @@ def main():
     rg, _, _ = wb2_regridder(model)
     inits = np.arange(np.datetime64(a.start), np.datetime64(a.end) + np.timedelta64(1, "D"), np.timedelta64(1, "D"))
     print(f"{len(inits)} inits x {len(a.kappas)} kappas x {a.members} members x {a.days} days", flush=True)
-    work = []
-    for t in inits:
-        t = np.datetime64(t, "h")
-        todo = list(a.kappas) if a.bench else [
-            k for k in a.kappas if not (Path(a.out) / f"{k:g}" / f"{_tag(t)}.npz").exists()]
-        if todo:
-            work.append((t, todo))
-    print(f"{len(work)} inits to run ({len(inits) - len(work)} already done)", flush=True)
+    ts = [np.datetime64(t, "h") for t in inits]
+
+    def missing(t, ks):
+        return [k for k in ks if not (Path(a.out) / f"{k:g}" / f"{_tag(t)}.npz").exists()]
+
+    if a.bench:
+        work = [(t, list(a.kappas)) for t in ts]
+    else:
+        # finish the main pair (kappa 1 and 1.5) first, then add one further kappa at a time, nearest 1 first
+        main = [k for k in a.kappas if k in (1.0, 1.5)] or list(a.kappas)
+        extra = sorted((k for k in a.kappas if k not in main), key=lambda k: (abs(k - 1), -k))
+        work = [(t, missing(t, main)) for t in ts if missing(t, main)]
+        for k in extra:
+            work += [(t, [k]) for t in ts if missing(t, [k])]
+    n_fc = sum(len(ks) for _, ks in work)
+    print(f"{n_fc} forecasts to run in {len(work)} steps", flush=True)
+    if work and not a.bench and not a.no_chain and os.environ.get("SLURM_JOB_ID"):
+        # queue a successor now (it waits for this job to end, then skips what is done); limits allow 2 jobs
+        cmd = ["sbatch", "--parsable", f"--dependency=afterany:{os.environ['SLURM_JOB_ID']}",
+               str(Path(__file__).resolve().with_name("slurm_studenthpc.sh")), "--start", a.start, "--end", a.end,
+               "--members", str(a.members), "--days", str(a.days), "--batch", str(a.batch),
+               "--kappas", *[f"{k:g}" for k in a.kappas]]
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, cwd=Path(__file__).resolve().parents[1])
+            print("follow-on job:", (r.stdout or r.stderr).strip(), flush=True)
+        except OSError as e:
+            print("follow-on job not submitted:", e, flush=True)
     pool = ThreadPoolExecutor(1)  # loads the next init's ERA5 while the GPU works on the current one
     nxt = None  # the first init loads in the main thread, so JAX starts there
     start = time.time()
