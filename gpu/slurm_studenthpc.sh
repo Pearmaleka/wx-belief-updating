@@ -2,14 +2,14 @@
 # PolyU Student HPC (SLURM). Submit from the repo folder:
 #   sbatch gpu/slurm_studenthpc.sh                     # speed check (bench)
 #   sbatch gpu/slurm_studenthpc.sh --start 2020-01-01 --end 2020-03-31 --members 24
-# Queue limits (Dec 2026): h07gpuq1 1 GPU, 6 cores, 120 h; h07gpuq2 2 GPUs, 6 cores, 24 h.
+# Queues (Dec 2026): h07gpuq2 = RTX 5090 (24 h, 6 cores, 128 GB); h07gpuq1 = 120 h, 6 cores, 64 GB.
 # The run resumes from finished files, so a job cut by the time limit is simply resubmitted.
 #SBATCH --job-name=ngcm-kappa
-#SBATCH --partition=h07gpuq1
+#SBATCH --partition=h07gpuq2
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=6
 #SBATCH --mem=64G
-#SBATCH --time=120:00:00
+#SBATCH --time=24:00:00
 #SBATCH --output=%x-%j.log
 
 set -euo pipefail
