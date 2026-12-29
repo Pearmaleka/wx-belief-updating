@@ -37,7 +37,6 @@ ok("random")
 
 sys.path.insert(0, str(Path(__file__).parent))
 import gcsfs  # noqa: E402
-
 import run_neuralgcm_kappa as rk  # noqa: E402
 
 gcs = gcsfs.GCSFileSystem(token="anon")

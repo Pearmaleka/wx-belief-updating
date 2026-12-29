@@ -12,7 +12,8 @@ Quick speed check:   python gpu/run_neuralgcm_kappa.py --bench
 Full run (example):  python gpu/run_neuralgcm_kappa.py --start 2020-01-01 --end 2020-03-31 --members 24 --kappas 1.0 1.5
 Needs: pip install neuralgcm gcsfs "zarr>=3" xarray ; a GPU with jax[cuda12] for real runs.
 Only T850 and Z500 leave the GPU (selected per step inside the unroll), the next init's ERA5 is
-loaded while the GPU runs, and compiled code is cached under <out>/.jax_cache across restarts.
+loaded while the GPU runs (the first one in the main thread), and --cache DIR keeps compiled code
+across restarts (off by default: with it on, the run segfaulted on the PolyU RTX 5090 node).
 Checked on CPU: the whole pipeline traces with jax.eval_shape (output shapes as expected), the
 output path matches the earlier all-variable path, and the main loop (resume, bench) runs with the
 model mocked. The unroll itself compiles only on a GPU (a 2-member bench ran on a Colab T4).
@@ -163,14 +164,13 @@ def main():
     ap.add_argument("--out", default="ngcm_kappa")
     ap.add_argument("--batch", type=int, default=8, help="members per GPU batch; lower it if GPU memory runs out")
     ap.add_argument("--bench", action="store_true", help="1 init, one batch of members, 2 days; prints timings")
-    ap.add_argument("--cache", default=None, help="persistent JAX compilation cache (default <out>/.jax_cache)")
+    ap.add_argument("--cache", default="", help="persistent JAX compilation cache directory (off by default)")
     a = ap.parse_args()
     if a.bench:
         a.start = a.end = "2020-02-14"
         a.members, a.days, a.kappas = a.batch, 2, [1.0, 1.5]
-    if a.cache != "":
-        # compiled executables survive restarts (a Colab reconnect skips the 10+ minute compile)
-        cache = Path(a.cache or Path(a.out) / ".jax_cache")
+    if a.cache:
+        cache = Path(a.cache)
         cache.mkdir(parents=True, exist_ok=True)
         jax.config.update("jax_compilation_cache_dir", str(cache))
     print(jax.devices(), flush=True)
@@ -188,11 +188,11 @@ def main():
             work.append((t, todo))
     print(f"{len(work)} inits to run ({len(inits) - len(work)} already done)", flush=True)
     pool = ThreadPoolExecutor(1)  # loads the next init's ERA5 while the GPU works on the current one
-    nxt = pool.submit(load_init, model, gcs, work[0][0]) if work else None
+    nxt = None  # the first init loads in the main thread, so JAX starts there
     start = time.time()
     for n, (t, todo) in enumerate(work):
         t0 = time.time()
-        ds, prev = nxt.result()
+        ds, prev = nxt.result() if nxt else load_init(model, gcs, t)
         if n + 1 < len(work):
             nxt = pool.submit(load_init, model, gcs, work[n + 1][0])
         inputs = model.inputs_from_xarray(ds.isel(time=0))
