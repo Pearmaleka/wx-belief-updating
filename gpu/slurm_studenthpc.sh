@@ -14,14 +14,8 @@
 
 set -euo pipefail
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
-module load cuda/12.8 2>/dev/null || module load cuda 2>/dev/null || true
-
 ENV="$HOME/ngcm"
-if [ ! -d "$ENV" ]; then
-  python3 -m venv "$ENV" || { module load anaconda3 && python -m venv "$ENV"; }
-  "$ENV/bin/pip" install -q -U pip
-  "$ENV/bin/pip" install -q -U "jax[cuda12]" neuralgcm gcsfs "zarr>=3" xarray
-fi
+[ -x "$ENV/bin/python" ] || { echo "No environment yet: run  bash gpu/setup_vm.sh  once in an H07 Desktop session"; exit 1; }
 source "$ENV/bin/activate"
 export GCSFS_EXPERIMENTAL_ZB_HNS_SUPPORT=false
 python -c "import jax; print(jax.devices())"
