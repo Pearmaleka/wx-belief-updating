@@ -182,6 +182,8 @@ def main():
             line += f"  minus {base}: {np.round(v[f'nem_bin_minus_{base}_ci'], 3)}"
         print(line)
     tag = "wb2_baseline" if a.wb2_only else "kappa"
+    if a.wb2_only and (a.start, a.end) != ("2020-01-01", "2020-03-31"):
+        tag += f"_{a.start}_{a.end}"
     (ROOT / "results" / f"{tag}_{a.var}.json").write_text(json.dumps(out, indent=1))
 
 
