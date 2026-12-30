@@ -4,7 +4,7 @@ NeuralGCM ENS moves its beliefs about 22% less than its own uncertainty reductio
 are predictable from its latest revision (CG slope +0.1 to +0.3). The hypothesis is a damped response to new
 initial conditions. `run_neuralgcm_kappa.py` starts each ensemble from b + kappa * (a - b):
 
-- b is the model's own 12 h forecast from the previous analysis;
+- b is the mean of four 12 h NeuralGCM forecasts started from the ERA5 analysis 12 h earlier;
 - a is the ERA5 analysis;
 - kappa = 1 is the standard forecast.
 
@@ -27,13 +27,22 @@ export GCSFS_EXPERIMENTAL_ZB_HNS_SUPPORT=false
 # 1. speed check: 1 init, 2 members, 1 day (prints the seconds per step)
 python gpu/run_neuralgcm_kappa.py --bench
 
-# 2. full run: 91 daily inits x 2 kappas x 24 members x 15 days; resumes if interrupted
-python gpu/run_neuralgcm_kappa.py --start 2020-01-01 --end 2020-03-31 --members 24 --kappas 1.0 1.5 --out ngcm_kappa
+# 2. full run: 91 daily 00z inits x 16 members x 10 days per kappa; resumes if interrupted
+python gpu/run_neuralgcm_kappa.py --start 2020-01-01 --end 2020-03-31 --members 16 --days 10 \
+    --kappas 0.75 1 1.25 1.5 --out ngcm_kappa
 ```
 
 - If the GPU runs out of memory, lower `--batch` (members per batch, default 8).
 - Each init reads about 2 GB of ERA5 from the public ARCO bucket.
-- The output folder `ngcm_kappa/` holds about 0.5 GB of float16 fields: T850 and Z500 at 64x32, leads 0-15 days.
+- Work order: kappa 1 and 1.5 for every init first, then 1.25, then 0.75. All kappas of an init share their
+  random keys, so the comparison is paired.
+- The output folder `ngcm_kappa/<kappa>/YYYYMMDD.npz` holds float32 T850 and Z500 at 64x32, leads 0-10 days:
+  1.4 MB per kappa and init, about 0.5 GB for four kappas.
+
+On the PolyU Student HPC (SLURM, RTX 5090): `bash gpu/setup_vm.sh` once in an H07 Desktop session builds
+`~/ngcm`, then `sbatch gpu/slurm_studenthpc.sh` with the arguments above (no arguments: the speed check) writes to
+`~/ngcm_kappa`. A job lasts at most 24 h and a user may have only 2 queued, so the script queues its own
+follow-on job while work is left. About 18 min per init for two kappas.
 
 ## Analyse
 
@@ -42,5 +51,11 @@ python experiments/kappa_analysis.py --runs ngcm_kappa --var temperature850
 python experiments/kappa_analysis.py --runs ngcm_kappa --var geopotential500
 ```
 
-Before reading the kappa = 1.5 runs, check the kappa = 1.0 runs against the WeatherBench2 NeuralGCM ENS numbers for
-the same months. They should agree within the bootstrap interval.
+Partial runs are fine: only valid days with every lead present are used. Differences are paired against kappa = 1,
+over the same valid days and bootstrap blocks: excess movement (binary and continuous) and MSE and Brier ratios.
+
+The WeatherBench2 NeuralGCM ENS forecasts of the same days enter the same bootstrap as `wb2_K16` (the first 16
+members, the run's ensemble size) and `wb2_K50`. Where the gigabyte WB2 extracts are missing (on the cluster) they
+come from `results/wb2_terms_<var>.npz`, their per-day sums, written by `kappa_analysis.py --wb2-only`. Check
+`wb2_K16 minus kappa_1` before reading the other kappas: our kappa = 1 is the same model from the same analysis, so
+the interval should cover 0.

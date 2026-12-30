@@ -9,6 +9,11 @@ Each run directory holds <kappa>/<YYYYMMDD>.npz with x of shape (member, lead 0.
 The WeatherBench2 NeuralGCM ENS forecasts are cut to the same design (00z inits, leads 1..L days, the same valid
 days) as a baseline for kappa = 1: with the first K members (the GPU run's ensemble size, split K/2 + K/2), and with
 all 50 members where the member extract exists (T850); for Z500 only the 25 + 25 half-ensemble fields exist.
+
+The WB2 extracts are gigabytes and stay where they were made. `--wb2-only` on the full design also saves the
+baseline's per-valid-day sums to results/wb2_terms_<var>.npz (kilobytes). A run on a machine without the extracts
+(the GPU cluster) reads that file instead, so kappa = 1 and WB2 are compared on the same days in one paired
+bootstrap. Differences are against kappa = 1: NEM differences, and MSE and Brier ratios.
 """
 
 import argparse
@@ -27,6 +32,19 @@ VARS = {"temperature850": ("temperature", 850, 0), "geopotential500": ("geopoten
 DAY = np.timedelta64(1, "D")
 LAT = np.linspace(-87.1875, 87.1875, 32)
 W = np.cos(np.deg2rad(np.broadcast_to(LAT, (64, 32)).reshape(-1)))
+
+
+def kappa_dirs(root: Path) -> list:
+    """Sub-folders named by a number (the kappa) that hold forecasts, in kappa order; anything else is ignored."""
+    found = []
+    for p in root.iterdir():
+        try:
+            k = float(p.name)
+        except ValueError:
+            continue
+        if p.is_dir() and any(p.glob("*.npz")):
+            found.append((k, p))
+    return [p for _, p in sorted(found)]
 
 
 def load_run(d: Path, vi: int):
@@ -91,6 +109,36 @@ def wb2_baseline(tag: str, var_idx_K: int, inits_wanted: np.ndarray, L: int):
     return out
 
 
+def save_terms(path: Path, terms: dict, names) -> None:
+    """Per-valid-day sums of the named systems, so a run on another machine can be paired with them day by day."""
+    out = {}
+    for n in names:
+        out[f"{n}__valid"] = terms[n]["valid"].astype("datetime64[ns]").astype(np.int64)
+        for kind in ("pooled", "cont"):
+            for k, v in terms[n][kind].items():
+                out[f"{n}__{kind}__{k}"] = np.asarray(v, np.float64)
+    np.savez_compressed(path, **out)
+
+
+def load_terms(path: Path) -> dict:
+    z = np.load(path)
+    terms = {}
+    for key in z.files:
+        n, *rest = key.split("__")
+        t = terms.setdefault(n, dict(pooled={}, cont={}))
+        if rest == ["valid"]:
+            t["valid"] = z[key].astype("datetime64[ns]")
+        else:
+            t[rest[0]][rest[1]] = z[key]
+    return terms
+
+
+def restrict(t: dict, keep: np.ndarray) -> dict:
+    ok = np.isin(t["valid"], keep)
+    return dict(pooled={k: v[ok] for k, v in t["pooled"].items()},
+                cont={k: v[ok] for k, v in t["cont"].items()}, valid=t["valid"][ok])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", default=None, help="run directory with one sub-folder per kappa")
@@ -102,6 +150,9 @@ def main():
     ap.add_argument("--K", type=int, default=16)
     ap.add_argument("--block", type=int, default=14, help="bootstrap block length in days")
     ap.add_argument("--B", type=int, default=500)
+    ap.add_argument("--wb2-terms", default=None, help="saved WB2 per-day terms to pair with, in place of the "
+                    "extracts (default: results/wb2_terms_<var>.npz, used where the extracts are missing)")
+    ap.add_argument("--out", default=None, help="output JSON (default results/<kappa|wb2_baseline>_<var>.json)")
     a = ap.parse_args()
     var, level, vi = VARS[a.var]
     mu, sd = data.climatology(var, level)
@@ -119,9 +170,7 @@ def main():
     terms, meta = {}, {}
     common = None
     if not a.wb2_only:
-        for kd in sorted(Path(a.runs).iterdir(), key=lambda p: float(p.name)):
-            if not kd.is_dir() or not any(kd.glob("*.npz")):
-                continue
+        for kd in kappa_dirs(Path(a.runs)):
             inits, x = load_run(kd, vi)
             L, K = x.shape[1], x.shape[2]
             z = standardize_run(x, inits, mu, sd).reshape(len(inits), L, K, -1)
@@ -136,9 +185,21 @@ def main():
         inits_w = np.arange(np.datetime64(a.start), np.datetime64(a.end) + DAY, DAY).astype("datetime64[ns]")
     else:
         inits_w = np.arange(common[0] - L * DAY, common[-1], DAY).astype("datetime64[ns]")
-    for name, f in wb2_baseline(a.var, a.K, inits_w, L).items():
+    saved = Path(a.wb2_terms) if a.wb2_terms else ROOT / "results" / f"wb2_terms_{a.var}.npz"
+    wb2 = {} if a.wb2_terms else wb2_baseline(a.var, a.K, inits_w, L)
+    for name, f in wb2.items():
         terms[name] = terms_from_fields(f, inits_w, L, truth_fn, keep_valid=common)
         meta[name] = dict(K=int(name.split("K")[1]), L=int(L), inits=f"{inits_w[0]}..{inits_w[-1]}")
+    if a.wb2_only and wb2 and (a.start, a.end) == ("2020-01-01", "2020-03-31"):
+        save_terms(saved, terms, list(wb2))
+    elif not wb2 and common is not None and saved.exists():
+        for name, t in load_terms(saved).items():
+            K = int(name.split("K")[1])
+            if K in (a.K, 50) and t["cont"]["V"].shape[1] == L:
+                terms[name] = restrict(t, common)
+                meta[name] = dict(K=K, L=int(L), inits=f"saved per-day terms ({saved.name})")
+    if not terms:
+        raise SystemExit("nothing to analyse: no runs, no WB2 extract and no saved WB2 terms")
     for t in terms.values():
         common = t["valid"] if common is None else np.intersect1d(common, t["valid"])
     keys = list(terms)
@@ -163,7 +224,9 @@ def main():
         pick = np.concatenate([mem[i] for i in rng.integers(0, len(ub), len(ub))])
         for k in keys:
             t, ii = terms[k], idx_of[k][pick]
-            boots[k].append([stats.summarize(t["pooled"], ii)["nem_int"], stats.summarize(t["cont"], ii)["nem_int"]])
+            boots[k].append([stats.summarize(t["pooled"], ii)["nem_int"], stats.summarize(t["cont"], ii)["nem_int"],
+                             t["pooled"]["BS"][ii].sum() / t["pooled"]["N"][ii].sum(),
+                             t["cont"]["BS"][ii].sum() / t["cont"]["N"][ii].sum()])
     base = "kappa_1" if "kappa_1" in keys else keys[0]  # differences are against kappa = 1 when it ran
     b0 = np.array(boots[base])
     for k in keys:
@@ -173,18 +236,27 @@ def main():
         out[k]["nem_cont_ci"] = np.percentile(b[:, 1], [2.5, 97.5]).tolist()
         if k != base:
             out[k][f"nem_bin_minus_{base}_ci"] = np.percentile(b[:, 0] - b0[:, 0], [2.5, 50, 97.5]).tolist()
+            out[k][f"nem_cont_minus_{base}_ci"] = np.percentile(b[:, 1] - b0[:, 1], [2.5, 50, 97.5]).tolist()
+            out[k][f"brier_ratio_{base}_ci"] = np.percentile(b[:, 2] / b0[:, 2], [2.5, 50, 97.5]).tolist()
+            out[k][f"mse_ratio_{base}_ci"] = np.percentile(b[:, 3] / b0[:, 3], [2.5, 50, 97.5]).tolist()
     print(f"{a.var}: {len(common)} valid days {str(common[0])[:10]}..{str(common[-1])[:10]}, leads 1-{L}, "
           f"{len(ub)} blocks of {a.block} days")
+
+    def r3(x):
+        return np.round(x, 3)
+
     for k, v in out.items():
-        line = (f"  {k:12s} K={v['K']:2d}  NEM binary {v['nem_bin']:+.3f} {np.round(v['nem_bin_ci'], 3)}"
-                f"  continuous {v['nem_cont']:+.3f} {np.round(v['nem_cont_ci'], 3)}")
+        line = (f"  {k:12s} K={v['K']:2d}  NEM binary {v['nem_bin']:+.3f} {r3(v['nem_bin_ci'])}"
+                f"  continuous {v['nem_cont']:+.3f} {r3(v['nem_cont_ci'])}  MSE {v['mse']:.3f}")
         if f"nem_bin_minus_{base}_ci" in v:
-            line += f"  minus {base}: {np.round(v[f'nem_bin_minus_{base}_ci'], 3)}"
+            line += (f"\n      minus {base}: binary {r3(v[f'nem_bin_minus_{base}_ci'])}"
+                     f"  continuous {r3(v[f'nem_cont_minus_{base}_ci'])}  MSE ratio {r3(v[f'mse_ratio_{base}_ci'])}")
         print(line)
     tag = "wb2_baseline" if a.wb2_only else "kappa"
     if a.wb2_only and (a.start, a.end) != ("2020-01-01", "2020-03-31"):
         tag += f"_{a.start}_{a.end}"
-    (ROOT / "results" / f"{tag}_{a.var}.json").write_text(json.dumps(out, indent=1))
+    dest = Path(a.out) if a.out else ROOT / "results" / f"{tag}_{a.var}.json"
+    dest.write_text(json.dumps(out, indent=1))
 
 
 if __name__ == "__main__":
