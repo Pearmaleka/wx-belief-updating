@@ -13,7 +13,8 @@ all 50 members where the member extract exists (T850); for Z500 only the 25 + 25
 The WB2 extracts are gigabytes and stay where they were made. `--wb2-only` on the full design also saves the
 baseline's per-valid-day sums to results/wb2_terms_<var>.npz (kilobytes). A run on a machine without the extracts
 (the GPU cluster) reads that file instead, so kappa = 1 and WB2 are compared on the same days in one paired
-bootstrap. Differences are against kappa = 1: NEM differences, and MSE and Brier ratios.
+bootstrap. Differences are against kappa = 1: NEM differences, and MSE and Brier ratios (also MSE by lead).
+Placebo folders p<k> (see gpu/README.md) enter as placebo_<k>, with kappa_<k> minus placebo_<k> reported.
 """
 
 import argparse
@@ -35,16 +36,21 @@ W = np.cos(np.deg2rad(np.broadcast_to(LAT, (64, 32)).reshape(-1)))
 
 
 def kappa_dirs(root: Path) -> list:
-    """Sub-folders named by a number (the kappa) that hold forecasts, in kappa order; anything else is ignored."""
+    """Run folders in order: kappas (named by the number), then placebo arms (p<number>); others are ignored."""
     found = []
     for p in root.iterdir():
+        placebo = p.name.startswith("p")
         try:
-            k = float(p.name)
+            k = float(p.name[1:] if placebo else p.name)
         except ValueError:
             continue
         if p.is_dir() and any(p.glob("*.npz")):
-            found.append((k, p))
-    return [p for _, p in sorted(found)]
+            found.append((placebo, k, p))
+    return [p for _, _, p in sorted(found)]
+
+
+def arm_key(name: str) -> str:
+    return f"placebo_{name[1:]}" if name.startswith("p") else f"kappa_{name}"
 
 
 def load_run(d: Path, vi: int):
@@ -176,7 +182,7 @@ def main():
             z = standardize_run(x, inits, mu, sd).reshape(len(inits), L, K, -1)
             f = data.fields_from_members(z, np.arange(K // 2), np.arange(K // 2, K))
             t = terms_from_fields(f, inits, L, truth_fn)
-            name = f"kappa_{kd.name}"
+            name = arm_key(kd.name)
             terms[name], meta[name] = t, dict(K=int(K), L=int(L), inits=f"{inits[0]}..{inits[-1]}")
             common = t["valid"] if common is None else np.intersect1d(common, t["valid"])
         a.lead_days, a.K = L, K
@@ -220,6 +226,7 @@ def main():
     mem = [np.where(blocks == b)[0] for b in ub]
     rng = np.random.default_rng(0)
     boots = {k: [] for k in keys}
+    boots_lead = {k: [] for k in keys}
     for _ in range(a.B):
         pick = np.concatenate([mem[i] for i in rng.integers(0, len(ub), len(ub))])
         for k in keys:
@@ -227,11 +234,14 @@ def main():
             boots[k].append([stats.summarize(t["pooled"], ii)["nem_int"], stats.summarize(t["cont"], ii)["nem_int"],
                              t["pooled"]["BS"][ii].sum() / t["pooled"]["N"][ii].sum(),
                              t["cont"]["BS"][ii].sum() / t["cont"]["N"][ii].sum()])
+            boots_lead[k].append(t["cont"]["BS"][ii].sum(0) / t["cont"]["N"][ii].sum())
     base = "kappa_1" if "kappa_1" in keys else keys[0]  # differences are against kappa = 1 when it ran
-    b0 = np.array(boots[base])
+    b0, l0 = np.array(boots[base]), np.array(boots_lead[base])
     for k in keys:
         b = np.array(boots[k])
         out[k]["n_blocks"] = int(len(ub))
+        t, ii = terms[k], idx_of[k]
+        out[k]["mse_lead"] = (t["cont"]["BS"][ii].sum(0) / t["cont"]["N"][ii].sum()).tolist()
         out[k]["nem_bin_ci"] = np.percentile(b[:, 0], [2.5, 97.5]).tolist()
         out[k]["nem_cont_ci"] = np.percentile(b[:, 1], [2.5, 97.5]).tolist()
         if k != base:
@@ -239,6 +249,17 @@ def main():
             out[k][f"nem_cont_minus_{base}_ci"] = np.percentile(b[:, 1] - b0[:, 1], [2.5, 50, 97.5]).tolist()
             out[k][f"brier_ratio_{base}_ci"] = np.percentile(b[:, 2] / b0[:, 2], [2.5, 50, 97.5]).tolist()
             out[k][f"mse_ratio_{base}_ci"] = np.percentile(b[:, 3] / b0[:, 3], [2.5, 50, 97.5]).tolist()
+            out[k][f"mse_lead_ratio_{base}_ci"] = np.percentile(np.array(boots_lead[k]) / l0, [2.5, 50, 97.5],
+                                                                axis=0).tolist()
+    # each placebo arm against the kappa arm of the same size: is the effect the news, or any perturbation of that size?
+    for k in keys:
+        twin = k.replace("placebo_", "kappa_")
+        if k.startswith("placebo_") and twin in keys:
+            b, bt = np.array(boots[k]), np.array(boots[twin])
+            out[k][f"{twin}_minus_placebo_ci"] = dict(
+                nem_bin=np.percentile(bt[:, 0] - b[:, 0], [2.5, 50, 97.5]).tolist(),
+                nem_cont=np.percentile(bt[:, 1] - b[:, 1], [2.5, 50, 97.5]).tolist(),
+                mse_ratio=np.percentile(bt[:, 3] / b[:, 3], [2.5, 50, 97.5]).tolist())
     print(f"{a.var}: {len(common)} valid days {str(common[0])[:10]}..{str(common[-1])[:10]}, leads 1-{L}, "
           f"{len(ub)} blocks of {a.block} days")
 
@@ -250,7 +271,12 @@ def main():
                 f"  continuous {v['nem_cont']:+.3f} {r3(v['nem_cont_ci'])}  MSE {v['mse']:.3f}")
         if f"nem_bin_minus_{base}_ci" in v:
             line += (f"\n      minus {base}: binary {r3(v[f'nem_bin_minus_{base}_ci'])}"
-                     f"  continuous {r3(v[f'nem_cont_minus_{base}_ci'])}  MSE ratio {r3(v[f'mse_ratio_{base}_ci'])}")
+                     f"  continuous {r3(v[f'nem_cont_minus_{base}_ci'])}  MSE ratio {r3(v[f'mse_ratio_{base}_ci'])}"
+                     f"\n      MSE ratio by lead 1-{L}: {r3(v[f'mse_lead_ratio_{base}_ci'][1])}")
+        for kk, cc in v.items():
+            if kk.endswith("_minus_placebo_ci"):
+                line += (f"\n      {kk[:-3]}: binary {r3(cc['nem_bin'])}  continuous {r3(cc['nem_cont'])}"
+                         f"  MSE ratio {r3(cc['mse_ratio'])}")
         print(line)
     tag = "wb2_baseline" if a.wb2_only else "kappa"
     if a.wb2_only and (a.start, a.end) != ("2020-01-01", "2020-03-31"):

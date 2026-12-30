@@ -24,6 +24,7 @@ import os
 import pickle
 import subprocess
 import time
+import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -155,6 +156,35 @@ def _tag(t):
     return str(t)[:10].replace("-", "")
 
 
+def increment(model, pair):
+    """Analysis minus the model's own 12 h background, per input variable, for one (ERA5 at t, ERA5 at t-12h)."""
+    ds, prev = pair
+    inputs = model.inputs_from_xarray(ds.isel(time=0))
+    bg = background(model, prev)
+    return {v: np.asarray(inputs[v]) - bg[v] for v in bg}
+
+
+def placebo_x0(inputs, bg, other, k):
+    """Placebo start: a + (k - 1) * the increment of another date, rescaled to today's increment size.
+
+    The rescaling is per variable and per level (RMS over the grid), so the perturbation has the size and the
+    structure of an analysis increment but carries none of today's news. Compare with the kappa = k arm.
+    """
+    x0 = {}
+    for v in inputs:
+        if v not in bg:
+            x0[v] = inputs[v]
+            continue
+        a = np.asarray(inputs[v])
+        inc, oth = a - bg[v], other[v]
+        ax = tuple(range(1, inc.ndim)) if inc.ndim >= 3 else None
+        ms_inc = np.mean(inc**2, axis=ax, keepdims=True)
+        ms_oth = np.maximum(np.mean(oth**2, axis=ax, keepdims=True), 1e-30)
+        scale = np.sqrt(ms_inc / ms_oth)
+        x0[v] = a + (k - 1) * scale * oth
+    return x0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--start", default="2020-01-01")
@@ -167,12 +197,16 @@ def main():
     ap.add_argument("--bench", action="store_true", help="1 init, one batch of members, 2 days; prints timings")
     ap.add_argument("--cache", default="", help="persistent JAX compilation cache directory (off by default)")
     ap.add_argument("--model", default=MODEL, help="stochastic NeuralGCM checkpoint under gs://neuralgcm/models/")
+    ap.add_argument("--placebo", type=float, nargs="*", default=[],
+                    help="placebo arms: start from a + (k-1) x the increment of the date --placebo-shift days away, "
+                         "rescaled to today's increment size (folder p<k>); run after the kappas")
+    ap.add_argument("--placebo-shift", type=int, default=-365, help="days from the init to the placebo increment")
     ap.add_argument("--no-chain", action="store_true",
                     help="under SLURM, do not submit a follow-on job for the work this job may not finish")
     a = ap.parse_args()
     if a.bench:
         a.start = a.end = "2020-02-14"
-        a.members, a.days, a.kappas = a.batch, 2, [1.0, 1.5]
+        a.members, a.days, a.kappas, a.placebo = a.batch, 2, [1.0, 1.5], []
     if a.cache:
         cache = Path(a.cache)
         cache.mkdir(parents=True, exist_ok=True)
@@ -183,29 +217,34 @@ def main():
     print(f"model {a.model}: grid {model.data_coords.horizontal.nodal_shape}, step {model.timestep}", flush=True)
     rg, _, _ = wb2_regridder(model)
     inits = np.arange(np.datetime64(a.start), np.datetime64(a.end) + np.timedelta64(1, "D"), np.timedelta64(1, "D"))
-    print(f"{len(inits)} inits x {len(a.kappas)} kappas x {a.members} members x {a.days} days", flush=True)
+    arms = [f"{k:g}" for k in a.kappas] + [f"p{k:g}" for k in a.placebo]
+    print(f"{len(inits)} inits x arms {arms} x {a.members} members x {a.days} days", flush=True)
+    shift = np.timedelta64(a.placebo_shift, "D")
     ts = [np.datetime64(t, "h") for t in inits]
 
-    def missing(t, ks):
-        return [k for k in ks if not (Path(a.out) / f"{k:g}" / f"{_tag(t)}.npz").exists()]
+    def missing(t, names):
+        return [m for m in names if not (Path(a.out) / m / f"{_tag(t)}.npz").exists()]
 
     if not a.bench:  # never mix designs in one output folder (a follow-on job inherits this check)
-        for k in a.kappas:
-            for f in sorted((Path(a.out) / f"{k:g}").glob("*.npz"))[:1]:
+        for m in arms:
+            for f in sorted((Path(a.out) / m).glob("*.npz"))[:1]:
                 with np.load(f) as z:
                     shape, mod = z["x"].shape, (str(z["model"]) if "model" in z.files else MODEL)
                 if shape[:2] != (a.members, a.days + 1) or mod != a.model:
                     raise SystemExit(f"{f} holds {shape[0]} members x {shape[1] - 1} days of {mod}; this run asks "
                                      f"for {a.members} x {a.days} of {a.model}: use the same design or another --out")
     if a.bench:
-        work = [(t, list(a.kappas)) for t in ts]
+        work = [(t, [f"{k:g}" for k in a.kappas]) for t in ts]
     else:
         # finish the main pair (kappa 1 and 1.5) first, then add one further kappa at a time, nearest 1 first
-        main = [k for k in a.kappas if k in (1.0, 1.5)] or list(a.kappas)
-        extra = sorted((k for k in a.kappas if k not in main), key=lambda k: (abs(k - 1), -k))
+        main = [f"{k:g}" for k in a.kappas if k in (1.0, 1.5)] or [f"{k:g}" for k in a.kappas]
+        extra = sorted((k for k in a.kappas if f"{k:g}" not in main), key=lambda k: (abs(k - 1), -k))
         work = [(t, missing(t, main)) for t in ts if missing(t, main)]
         for k in extra:
-            work += [(t, [k]) for t in ts if missing(t, [k])]
+            work += [(t, [f"{k:g}"]) for t in ts if missing(t, [f"{k:g}"])]
+        for k in a.placebo:  # placebo arms last, but one step first as a smoke test of that code path
+            todo = [(t, [f"p{k:g}"]) for t in ts if missing(t, [f"p{k:g}"])]
+            work = todo[:1] + work + todo[1:]
     n_fc = sum(len(ks) for _, ks in work)
     print(f"{n_fc} forecasts to run in {len(work)} steps", flush=True)
     if work and not a.bench and not a.no_chain and os.environ.get("SLURM_JOB_ID"):
@@ -215,37 +254,71 @@ def main():
                str(Path(__file__).resolve().with_name("slurm_studenthpc.sh")), "--start", a.start, "--end", a.end,
                "--members", str(a.members), "--days", str(a.days), "--batch", str(a.batch),
                "--model", a.model, "--kappas", *[f"{k:g}" for k in a.kappas]]
+        if a.placebo:
+            cmd += ["--placebo", *[f"{k:g}" for k in a.placebo], "--placebo-shift", str(a.placebo_shift)]
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, cwd=Path(__file__).resolve().parents[1])
             print("follow-on job:", (r.stdout or r.stderr).strip(), flush=True)
         except OSError as e:
             print("follow-on job not submitted:", e, flush=True)
+    def load_step(t, names):
+        """ERA5 for the init, and for the placebo date when a placebo arm runs (None if that load fails)."""
+        pair, other = load_init(model, gcs, t), None
+        if any(m.startswith("p") for m in names):
+            try:
+                other = load_init(model, gcs, t + shift)
+            except Exception:  # a placebo failure must not stop the kappa work
+                traceback.print_exc()
+        return pair, other
+
     pool = ThreadPoolExecutor(1)  # loads the next init's ERA5 while the GPU works on the current one
     nxt = None  # the first init loads in the main thread, so JAX starts there
     start = time.time()
     for n, (t, todo) in enumerate(work):
         t0 = time.time()
-        ds, prev = nxt.result() if nxt else load_init(model, gcs, t)
+        (ds, prev), other = nxt.result() if nxt else load_step(t, todo)
         if n + 1 < len(work):
-            nxt = pool.submit(load_init, model, gcs, work[n + 1][0])
+            nxt = pool.submit(load_step, *work[n + 1])
         inputs = model.inputs_from_xarray(ds.isel(time=0))
         forc = model.forcings_from_xarray(ds.isel(time=0))
         all_forc = model.forcings_from_xarray(ds.head(time=1))
         bg = background(model, prev)
+        inc_other = None
+        if other is not None:
+            try:
+                inc_other = increment(model, other)
+            except Exception:
+                traceback.print_exc()
         t1 = time.time()
         data = t1 - t0
-        for k in todo:
-            x0 = {v: (bg[v] + k * (np.asarray(inputs[v]) - bg[v])) if v in bg else inputs[v] for v in inputs}
-            seed = int((t - np.datetime64("2000-01-01T00", "h")).astype(int))
-            keys = jax.random.split(jax.random.key(seed), a.members)  # same keys for every kappa (paired)
-            preds = ensemble(model, x0, forc, all_forc, keys, a.days, a.batch)
-            x = pick(preds, rg)
-            d = Path(a.out) / f"{k:g}"
-            d.mkdir(parents=True, exist_ok=True)
-            np.savez_compressed(d / f"{_tag(t)}.npz", x=x, init=str(t), kappa=k, model=a.model,
-                                vars=np.array([f"{v}{lev}" for v, lev in SAVE]))
+        for m in todo:
+            placebo = m.startswith("p")
+            k = float(m[1:]) if placebo else float(m)
+            try:
+                if placebo:
+                    if inc_other is None:
+                        raise RuntimeError(f"no increment for the placebo date {t + shift}")
+                    x0 = placebo_x0(inputs, bg, inc_other, k)
+                else:
+                    x0 = {v: (bg[v] + k * (np.asarray(inputs[v]) - bg[v])) if v in bg else inputs[v] for v in inputs}
+                seed = int((t - np.datetime64("2000-01-01T00", "h")).astype(int))
+                keys = jax.random.split(jax.random.key(seed), a.members)  # same keys for every arm (paired)
+                preds = ensemble(model, x0, forc, all_forc, keys, a.days, a.batch)
+                x = pick(preds, rg)
+                d = Path(a.out) / m
+                d.mkdir(parents=True, exist_ok=True)
+                np.savez_compressed(d / f"{_tag(t)}.npz", x=x, init=str(t), kappa=k, model=a.model, placebo=placebo,
+                                    placebo_shift_days=a.placebo_shift if placebo else 0,
+                                    vars=np.array([f"{v}{lev}" for v, lev in SAVE]))
+            except Exception:
+                if not placebo:
+                    raise
+                print(f"{t} placebo {m} FAILED, kappa work goes on:", flush=True)
+                traceback.print_exc()
+                continue
             run = time.time() - t1
-            print(f"{t} kappa={k:g}: {x.shape} data+background {data:.0f}s, run {run:.0f}s", flush=True)
+            label = f"placebo={k:g} (increment of {str(t + shift)[:10]})" if placebo else f"kappa={k:g}"
+            print(f"{t} {label}: {x.shape} data+background {data:.0f}s, run {run:.0f}s", flush=True)
             t1 = time.time()
         left = (time.time() - start) / (n + 1) * (len(work) - n - 1) / 3600
         print(f"[{n + 1}/{len(work)}] done, about {left:.1f} h left", flush=True)

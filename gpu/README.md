@@ -37,8 +37,13 @@ python gpu/run_neuralgcm_kappa.py --start 2020-01-01 --end 2020-03-31 --members 
   model (same inputs, 128x64 grid). Give it its own `--out`: the script refuses to mix models or designs
   in one folder.
 - Each init reads about 2 GB of ERA5 from the public ARCO bucket.
-- Work order: kappa 1 and 1.5 for every init first, then 1.25, then 0.75. All kappas of an init share their
-  random keys, so the comparison is paired.
+- Work order: kappa 1 and 1.5 for every init first, then the other kappas (nearest 1 first), then the
+  placebo arms. All arms of an init share their random keys, so the comparison is paired.
+- Placebo control (`--placebo 1.5`, folder `p1.5`): start from a + 0.5 x the increment of the same
+  date a year earlier (`--placebo-shift -365`), rescaled per variable and level to the size of today's
+  increment. It has the size and structure of the kappa = 1.5 perturbation but none of today's news, so
+  kappa 1.5 minus placebo 1.5 separates the effect of the news from that of any perturbation of that size.
+  One placebo step runs first as a smoke test; a placebo failure is logged and never stops the kappa work.
 - The output folder `ngcm_kappa/<kappa>/YYYYMMDD.npz` holds float32 T850 and Z500 at 64x32, leads 0-10 days:
   1.4 MB per kappa and init, about 0.5 GB for four kappas.
 
