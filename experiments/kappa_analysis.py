@@ -159,6 +159,9 @@ def main():
     ap.add_argument("--wb2-terms", default=None, help="saved WB2 per-day terms to pair with, in place of the "
                     "extracts (default: results/wb2_terms_<var>.npz, used where the extracts are missing)")
     ap.add_argument("--out", default=None, help="output JSON (default results/<kappa|wb2_baseline>_<var>.json)")
+    ap.add_argument("--arms", nargs="+", default=None,
+                    help="run folders to use, e.g. 1 1.5 (default all). Only valid days every arm covers enter, so "
+                         "leave out arms that are still being computed")
     a = ap.parse_args()
     var, level, vi = VARS[a.var]
     mu, sd = data.climatology(var, level)
@@ -177,8 +180,15 @@ def main():
     common = None
     if not a.wb2_only:
         for kd in kappa_dirs(Path(a.runs)):
+            if a.arms and kd.name not in a.arms:
+                continue
             inits, x = load_run(kd, vi)
             L, K = x.shape[1], x.shape[2]
+            have = set(inits.astype("datetime64[D]").tolist())
+            day = np.timedelta64(1, "D")
+            if not any(all(v - j * day in have for j in range(1, L + 1)) for v in {u + day for u in have}):
+                print(f"  {kd.name}: no valid day with all {L} leads yet ({len(inits)} inits); left out")
+                continue
             z = standardize_run(x, inits, mu, sd).reshape(len(inits), L, K, -1)
             f = data.fields_from_members(z, np.arange(K // 2), np.arange(K // 2, K))
             t = terms_from_fields(f, inits, L, truth_fn)
