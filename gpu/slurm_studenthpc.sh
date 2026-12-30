@@ -1,7 +1,10 @@
 #!/bin/bash
 # PolyU Student HPC (SLURM). Submit from the repo folder:
 #   sbatch gpu/slurm_studenthpc.sh                     # speed check (bench)
-#   sbatch gpu/slurm_studenthpc.sh --start 2020-01-01 --end 2020-03-31 --members 24
+#   sbatch gpu/slurm_studenthpc.sh --start 2020-01-01 --end 2020-03-31 --members 16 --days 10 --kappas 1 1.5
+#   2.8 deg model on the 3080 Ti queue, own folder, no follow-on job:
+#   sbatch --partition=h07gpuq1 --time=120:00:00 --export=ALL,KAPPA_OUT=$HOME/ngcm28_kappa gpu/slurm_studenthpc.sh \
+#       --model v1_precip/stochastic_precip_2_8_deg --members 16 --days 10 --kappas 1 1.5 --no-chain
 # Queues (Dec 2026): h07gpuq2 = RTX 5090 (24 h, 6 cores, 128 GB); h07gpuq1 = 120 h, 6 cores, 64 GB.
 # The run resumes from finished files, so a job cut by the time limit is simply resubmitted.
 #SBATCH --job-name=ngcm-kappa
@@ -24,5 +27,7 @@ python -c "import gcsfs; gcsfs.GCSFileSystem(token='anon').ls('gcp-public-data-a
 if [ $# -eq 0 ]; then
   python gpu/run_neuralgcm_kappa.py --bench --out "$HOME/bench"
 else
-  python gpu/run_neuralgcm_kappa.py "$@" --out "$HOME/ngcm_kappa"
+  OUT="${KAPPA_OUT:-$HOME/ngcm_kappa}"  # sbatch --export=ALL,KAPPA_OUT=... for another model or design
+  echo "output folder $OUT"
+  python gpu/run_neuralgcm_kappa.py "$@" --out "$OUT"
 fi

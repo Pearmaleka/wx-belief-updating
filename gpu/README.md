@@ -33,6 +33,9 @@ python gpu/run_neuralgcm_kappa.py --start 2020-01-01 --end 2020-03-31 --members 
 ```
 
 - If the GPU runs out of memory, lower `--batch` (members per batch, default 8).
+- `--model v1_precip/stochastic_precip_2_8_deg` runs the same design with NeuralGCM's 2.8 degree stochastic
+  model (same inputs, 128x64 grid). Give it its own `--out`: the script refuses to mix models or designs
+  in one folder.
 - Each init reads about 2 GB of ERA5 from the public ARCO bucket.
 - Work order: kappa 1 and 1.5 for every init first, then 1.25, then 0.75. All kappas of an init share their
   random keys, so the comparison is paired.

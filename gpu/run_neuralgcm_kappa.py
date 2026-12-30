@@ -38,12 +38,12 @@ import xarray  # noqa: E402
 from dinosaur import horizontal_interpolation, spherical_harmonic, xarray_utils  # noqa: E402
 
 ERA5 = "gs://gcp-public-data-arco-era5/ar/full_37-1h-0p25deg-chunk-1.zarr-v3"
-CKPT = "gs://neuralgcm/models/v1/stochastic_1_4_deg.pkl"
+MODEL = "v1/stochastic_1_4_deg"  # under gs://neuralgcm/models/; v1_precip/stochastic_precip_2_8_deg also works
 SAVE = [("temperature", 850), ("geopotential", 500)]
 
 
-def load_model(gcs):
-    with gcs.open(CKPT, "rb") as f:
+def load_model(gcs, name: str = MODEL):
+    with gcs.open(f"gs://neuralgcm/models/{name}.pkl", "rb") as f:
         return neuralgcm.PressureLevelModel.from_checkpoint(pickle.load(f))
 
 
@@ -166,6 +166,7 @@ def main():
     ap.add_argument("--batch", type=int, default=8, help="members per GPU batch; lower it if GPU memory runs out")
     ap.add_argument("--bench", action="store_true", help="1 init, one batch of members, 2 days; prints timings")
     ap.add_argument("--cache", default="", help="persistent JAX compilation cache directory (off by default)")
+    ap.add_argument("--model", default=MODEL, help="stochastic NeuralGCM checkpoint under gs://neuralgcm/models/")
     ap.add_argument("--no-chain", action="store_true",
                     help="under SLURM, do not submit a follow-on job for the work this job may not finish")
     a = ap.parse_args()
@@ -178,7 +179,8 @@ def main():
         jax.config.update("jax_compilation_cache_dir", str(cache))
     print(jax.devices(), flush=True)
     gcs = gcsfs.GCSFileSystem(token="anon")
-    model = load_model(gcs)
+    model = load_model(gcs, a.model)
+    print(f"model {a.model}: grid {model.data_coords.horizontal.nodal_shape}, step {model.timestep}", flush=True)
     rg, _, _ = wb2_regridder(model)
     inits = np.arange(np.datetime64(a.start), np.datetime64(a.end) + np.timedelta64(1, "D"), np.timedelta64(1, "D"))
     print(f"{len(inits)} inits x {len(a.kappas)} kappas x {a.members} members x {a.days} days", flush=True)
@@ -187,6 +189,14 @@ def main():
     def missing(t, ks):
         return [k for k in ks if not (Path(a.out) / f"{k:g}" / f"{_tag(t)}.npz").exists()]
 
+    if not a.bench:  # never mix designs in one output folder (a follow-on job inherits this check)
+        for k in a.kappas:
+            for f in sorted((Path(a.out) / f"{k:g}").glob("*.npz"))[:1]:
+                with np.load(f) as z:
+                    shape, mod = z["x"].shape, (str(z["model"]) if "model" in z.files else MODEL)
+                if shape[:2] != (a.members, a.days + 1) or mod != a.model:
+                    raise SystemExit(f"{f} holds {shape[0]} members x {shape[1] - 1} days of {mod}; this run asks "
+                                     f"for {a.members} x {a.days} of {a.model}: use the same design or another --out")
     if a.bench:
         work = [(t, list(a.kappas)) for t in ts]
     else:
@@ -200,10 +210,11 @@ def main():
     print(f"{n_fc} forecasts to run in {len(work)} steps", flush=True)
     if work and not a.bench and not a.no_chain and os.environ.get("SLURM_JOB_ID"):
         # queue a successor now (it waits for this job to end, then skips what is done); limits allow 2 jobs
-        cmd = ["sbatch", "--parsable", f"--dependency=afterany:{os.environ['SLURM_JOB_ID']}",
+        part = [f"--partition={os.environ['SLURM_JOB_PARTITION']}"] if os.environ.get("SLURM_JOB_PARTITION") else []
+        cmd = ["sbatch", "--parsable", f"--dependency=afterany:{os.environ['SLURM_JOB_ID']}", *part,
                str(Path(__file__).resolve().with_name("slurm_studenthpc.sh")), "--start", a.start, "--end", a.end,
                "--members", str(a.members), "--days", str(a.days), "--batch", str(a.batch),
-               "--kappas", *[f"{k:g}" for k in a.kappas]]
+               "--model", a.model, "--kappas", *[f"{k:g}" for k in a.kappas]]
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, cwd=Path(__file__).resolve().parents[1])
             print("follow-on job:", (r.stdout or r.stderr).strip(), flush=True)
@@ -231,7 +242,7 @@ def main():
             x = pick(preds, rg)
             d = Path(a.out) / f"{k:g}"
             d.mkdir(parents=True, exist_ok=True)
-            np.savez_compressed(d / f"{_tag(t)}.npz", x=x, init=str(t), kappa=k,
+            np.savez_compressed(d / f"{_tag(t)}.npz", x=x, init=str(t), kappa=k, model=a.model,
                                 vars=np.array([f"{v}{lev}" for v, lev in SAVE]))
             run = time.time() - t1
             print(f"{t} kappa={k:g}: {x.shape} data+background {data:.0f}s, run {run:.0f}s", flush=True)
