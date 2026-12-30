@@ -21,6 +21,13 @@ ENV="$HOME/ngcm"
 [ -x "$ENV/bin/python" ] || { echo "No environment yet: run  bash gpu/setup_vm.sh  once in an H07 Desktop session"; exit 1; }
 source "$ENV/bin/activate"
 export GCSFS_EXPERIMENTAL_ZB_HNS_SUPPORT=false
+# The 3080 Ti node runs driver 550: there XLA's CUDA-graph capture of cuDNN calls aborts
+# (cudnnSetStream ... CUDNN_STATUS 4000, 2026-12-30), so command buffers are turned off on old drivers.
+DRV=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -1 | cut -d. -f1)
+if [ "${DRV:-0}" -lt 570 ]; then
+  export XLA_FLAGS="${XLA_FLAGS:-} --xla_gpu_enable_command_buffer="
+  echo "driver $DRV: XLA command buffers off"
+fi
 python -c "import jax; print(jax.devices())"
 python -c "import gcsfs; gcsfs.GCSFileSystem(token='anon').ls('gcp-public-data-arco-era5'); print('Google Cloud reachable')"
 
