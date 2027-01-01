@@ -215,6 +215,8 @@ def main():
     ap.add_argument("--placebo", type=float, nargs="*", default=[],
                     help="placebo arms: start from a + (k-1) x the increment of the date --placebo-shift days away, "
                          "rescaled to today's increment size (folder p<k>); run after the kappas")
+    ap.add_argument("--placebo-first", action="store_true",
+                    help="run the placebo arms with the main kappas, init by init, instead of after all kappas")
     ap.add_argument("--placebo-shift", type=int, default=-365, help="days from the init to the placebo increment")
     ap.add_argument("--no-chain", action="store_true",
                     help="under SLURM, do not submit a follow-on job for the work this job may not finish")
@@ -270,10 +272,12 @@ def main():
         # finish the main pair (kappa 1 and 1.5) first, then add one further kappa at a time, nearest 1 first
         main = [f"{k:g}" for k in a.kappas if k in (1.0, 1.5)] or [f"{k:g}" for k in a.kappas]
         extra = sorted((k for k in a.kappas if f"{k:g}" not in main), key=lambda k: (abs(k - 1), -k))
+        if a.placebo_first:  # placebo arms with the main pair, so every arm covers the same first inits early
+            main += [f"p{k:g}" for k in a.placebo]
         work = [(t, missing(t, main)) for t in ts if missing(t, main)]
         for k in extra:
             work += [(t, [f"{k:g}"]) for t in ts if missing(t, [f"{k:g}"])]
-        for k in a.placebo:  # placebo arms last, but one step first as a smoke test of that code path
+        for k in ([] if a.placebo_first else a.placebo):  # placebo arms last, but one step first as a smoke test
             todo = [(t, [f"p{k:g}"]) for t in ts if missing(t, [f"p{k:g}"])]
             work = todo[:1] + work + todo[1:]
     n_fc = sum(len(ks) for _, ks in work)
@@ -288,6 +292,8 @@ def main():
                "--kappas", *[f"{k:g}" for k in a.kappas]]
         if a.placebo:
             cmd += ["--placebo", *[f"{k:g}" for k in a.placebo], "--placebo-shift", str(a.placebo_shift)]
+        if a.placebo_first:
+            cmd += ["--placebo-first"]
         if a.no_background:
             cmd += ["--no-background"]
         try:
