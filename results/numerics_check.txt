@@ -1,0 +1,28 @@
+GPU numerics check, 2027-01-01 (PolyU Student HPC; experiments/wb2_gap.py --lead-days 2 --start 2020-01-11 --end 2020-01-16)
+NeuralGCM stochastic 1.4 deg, kappa = 1, 16 members, 6 inits (00z 2020-01-11..16), against WeatherBench2's NeuralGCM ENS
+(50 members) on the same inits. Standardized anomalies on the 64x32 grid, as in experiments/kappa_analysis.py.
+  tf32 = ~/ngcm_kappa/1 (RTX 5090, JAX default matmul precision = TF32; the runs of Section 5 as first written)
+  fp32 = ~/ngcm_numerics/ti_highest/1 (RTX 3080 Ti, --matmul-precision highest, --no-background, --batch 2; job 146150)
+Columns: run, variable, n_init, lead (h), split-half MSE ours, MSE WB2, split-half squared distance ours-WB2 of the
+ensemble means, rms of the mean difference in physical units (m for Z500, K for T850), member spread ours, spread WB2.
+Transcribed from the cluster terminal (files results/gap6d_*.json on the cluster, not committed).
+
+tf32 Z500 6  0 0.0383 0.0003  0.0378 4.90 0.0029 0.0019
+tf32 Z500 6 24 0.0198 0.0127  0.0079 2.40 0.0155 0.0116
+tf32 Z500 6 48 0.0227 0.0164  0.0070 3.00 0.0278 0.0232
+tf32 T850 6  0 0.0172 0.0029  0.0144 0.23 0.0107 0.0039
+tf32 T850 6 24 0.0510 0.0427  0.0097 0.21 0.0524 0.0401
+tf32 T850 6 48 0.0780 0.0719  0.0065 0.22 0.0895 0.0766
+fp32 Z500 6  0 0.0002 0.0003  0.0001 0.52 0.0016 0.0019
+fp32 Z500 6 24 0.0121 0.0127  0.0003 1.33 0.0107 0.0116
+fp32 Z500 6 48 0.0166 0.0164  0.0006 2.45 0.0223 0.0232
+fp32 T850 6  0 0.0029 0.0029  0.0001 0.03 0.0038 0.0039
+fp32 T850 6 24 0.0424 0.0427 -0.0002 0.12 0.0398 0.0401
+fp32 T850 6 48 0.0718 0.0719 -0.0004 0.17 0.0752 0.0766
+
+Reading: in full precision the GPU forecast matches WeatherBench2 at every lead, in error, in spread and in the
+ensemble mean itself (distance ~0). With TF32 the initial state is off by ~5 m (Z500) and 0.2 K (T850), the 1-day
+error is 56% (Z500) and 19% (T850) higher, and the spread is too wide. One init (2020-01-11) alone gave the same
+picture. The full-precision rerun of all arms is gpu/slurm_fp32_rerun.sh (jobs 146162, 146157).
+Speed of this check: 3080 Ti, full precision, batch 2: ~330 s per init for 16 members x 2 days after compilation
+(first init 502 s + 104 s data).
