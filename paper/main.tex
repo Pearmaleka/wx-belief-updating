@@ -354,6 +354,23 @@ follows the direction of the news, similar across checkpoints, and a part that f
 to the start, much larger in the jumpy checkpoint. With three or four values of $\kappa$ this split is
 descriptive.
 
+\paragraph{Where the response goes.} The exact split (\ref{eq:split}) shows the mechanism (events; numbers in
+\texttt{results/decompose\_kappa\_runs.txt}). At $\kappa=1$ both checkpoints violate mainly through their
+revisions, with opposite signs: $\bar\beta=+0.12$ [$+0.10$, $+0.15$] on T850 and $+0.07$ [$+0.04$, $+0.11$] on Z500
+at 1.4$^\circ$, against $-0.06$ and $-0.05$ at 2.8$^\circ$. Calibration drift adds a quarter to a half of the
+1.4$^\circ$ model's winter stickiness ($F_{\mathrm{cal}}=0.94$ and $0.87$; $0.94$ and $0.92$ for WeatherBench2's
+forecasts of the same days) and is absent at 2.8$^\circ$ ($1.04$ and $1.00$). In the sticky checkpoint every arm
+acts on the revisions alone: $\kappa=1.5$ lowers $\bar\beta$ by $0.19$ and $0.17$, the placebo by half as much, and
+no arm moves $F_{\mathrm{cal}}$ by more than $0.014$. The jumpy checkpoint's revisions over-react on T850 at every
+weight tried ($\bar\beta$ from $-0.05$ at $\kappa=0.75$ to $-0.19$ at $1.5$). On Z500 damping does remove the
+over-reaction ($\bar\beta=0.00$ at $\kappa=0.75$), but only by breaking the calibration. Any departure from
+$\kappa=1$ raises $F_{\mathrm{cal}}$, by $0.13$ at $\kappa=0.75$, $0.62$ at $0.5$, $0.66$ at $1.5$ and $0.86$ for
+the placebo: the ensemble does not widen to cover the added initial error, and at 10 days its Brier score
+exceeds what it claims by 58--80\% in the last three arms, against 4\% at $\kappa=1$. That is why no weight makes
+this checkpoint rational. On T850 our runs and WeatherBench2 agree on both parts; on Z500 the totals agree but
+WeatherBench2 has $F_{\mathrm{cal}}$ higher by $0.04$ and $\bar\beta$ by $0.05$, as the extra short-range error of
+the GPU runs would suggest.
+
 \paragraph{What this says about stickiness.} The experiment supports half of the hypothesis that NeuralGCM ENS
 responds too weakly to new information: excess movement follows the weight on the increment as predicted, and
 most of the response is specific to the news. But the value of $\kappa$ that makes the model rational loses
