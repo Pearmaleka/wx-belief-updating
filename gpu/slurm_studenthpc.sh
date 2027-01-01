@@ -16,6 +16,7 @@
 #SBATCH --output=%x-%j.log
 
 set -euo pipefail
+unset JAX_PLATFORMS  # a job inherits the submitting shell's environment, and JAX must see the GPU
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
 ENV="$HOME/ngcm"
 [ -x "$ENV/bin/python" ] || { echo "No environment yet: run  bash gpu/setup_vm.sh  once in an H07 Desktop session"; exit 1; }

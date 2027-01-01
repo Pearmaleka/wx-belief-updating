@@ -13,6 +13,7 @@
 #SBATCH --output=%x-%j.log
 
 set -uo pipefail
+unset JAX_PLATFORMS  # a job inherits the submitting shell's environment
 nvidia-smi --query-gpu=name,driver_version --format=csv,noheader
 source "$HOME/ngcm/bin/activate"
 export GCSFS_EXPERIMENTAL_ZB_HNS_SUPPORT=false
