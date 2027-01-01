@@ -21,21 +21,24 @@ S = 8
 
 def cdf_from_quantiles(q, c):
     """P(Y <= c) from 9 quantiles: linear in probit space between quantiles, linear probit tails."""
+    # Tied quantiles are a point mass: the CDF jumps from the first to the last tied level and is
+    # right-continuous, so P(Y <= v) at an atom v is the last tied level (notes/deviations.md, entry 4).
+    # Without ties this is the plain probit interpolation used before.
     q = np.sort(q)
     if q[-1] - q[0] <= 0:
         return 1.0 if c >= q[0] else 0.0
-    # collapse ties so interpolation is well defined
-    qq, idx = np.unique(q, return_index=True)
-    zz = ZL[idx]
-    if len(qq) == 1:
-        return 1.0 if c >= qq[0] else 0.0
-    if c <= qq[0]:
-        slope = (zz[1] - zz[0]) / (qq[1] - qq[0])
-        return float(norm.cdf(zz[0] - slope * (qq[0] - c)))
-    if c >= qq[-1]:
-        slope = (zz[-1] - zz[-2]) / (qq[-1] - qq[-2])
-        return float(norm.cdf(zz[-1] + slope * (c - qq[-1])))
-    return float(norm.cdf(np.interp(c, qq, zz)))
+    v, first = np.unique(q, return_index=True)
+    last = np.r_[first[1:] - 1, len(q) - 1]
+    zf, zl = ZL[first], ZL[last]
+    if c < v[0]:
+        return float(norm.cdf(zf[0] - (zf[1] - zl[0]) / (v[1] - v[0]) * (v[0] - c)))
+    if c >= v[-1]:
+        return float(norm.cdf(zl[-1] + (zf[-1] - zl[-2]) / (v[-1] - v[-2]) * (c - v[-1])))
+    k = np.searchsorted(v, c, side="right") - 1
+    if c == v[k]:
+        return float(norm.cdf(zl[k]))
+    w = (c - v[k]) / (v[k + 1] - v[k])
+    return float(norm.cdf(zl[k] + w * (zf[k + 1] - zl[k])))
 
 
 def beliefs_all(model, rw=None):

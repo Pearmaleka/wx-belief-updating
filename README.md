@@ -89,7 +89,7 @@ Pooled result over 1264 series:
 | Chronos-Bolt | +0.28 [+0.13, +0.44] | +0.03 [-0.06, +0.11] | +0.27 [+0.11, +0.41] | +0.45 | +0.15 |
 | Chronos-2 | +0.36 [+0.22, +0.54] | -0.07 [-0.13, +0.00] | +0.36 [+0.20, +0.51] | +0.50 | +0.26 |
 | TiRex | +0.41 [+0.27, +0.58] | -0.08 [-0.14, -0.01] | +0.41 [+0.25, +0.56] | +0.50 | +0.33 |
-| TimesFM-2.5 | +0.42 [+0.24, +0.63] | -0.06 [-0.13, +0.01] | +0.41 [+0.23, +0.61] | +0.46 | +0.38 |
+| TimesFM-2.5 | +0.62 [+0.44, +0.85] | -0.09 [-0.15, -0.02] | +0.62 [+0.41, +0.84] | +0.63 | +0.62 |
 | Moirai-2 | +0.79 [+0.59, +1.04] | -0.07 [-0.15, -0.01] | +0.79 [+0.57, +1.04] | +0.87 | +0.72 |
 | AutoETS (classical) | +0.00 [-0.10, +0.13] | +0.16 [+0.09, +0.24] | – | -0.09 | +0.11 |
 | Gaussian random walk | +0.23 [+0.15, +0.33] | -0.09 [-0.13, -0.04] | +0.23 [+0.12, +0.33] | +0.28 | +0.18 |
@@ -98,11 +98,16 @@ What held and what did not:
 
 - **Held.** Every TSFM over-reacts in both halves, by 15-87%, with intervals excluding 0. Pooled, every TSFM is
   jumpier than AutoETS, and AutoETS is close to rational.
-- **Did not hold.** The replication half is weaker. Against AutoETS, only TimesFM-2.5 (+0.28) and Moirai-2 (+0.62)
+- **Did not hold.** The replication half is weaker. Against AutoETS, only TimesFM-2.5 (+0.52) and Moirai-2 (+0.62)
   stay clearly above it. The CG slopes, negative for 4 of 5 TSFMs in the pilot, are near 0 in the replication.
+  The halves are different windows, mostly of the same series (437 of 659 series have a window in each).
 - **Concentration (exploratory).** The excess is concentrated: the 5% of series with the largest contributions
-  carry a quarter of the total. Without them, Moirai-2 stays positive and Chronos-2 and TiRex fall to about 0;
-  AutoETS falls to -0.29, so the TSFMs remain above it.
+  carry 69-133% of the net excess. Without them, Moirai-2 (+0.24) and TimesFM-2.5 (+0.10) stay positive and the
+  others fall to between -0.09 and +0.04; AutoETS falls to -0.30, so the TSFMs remain above it.
+- **No exploitable correction (exploratory).** The one-step correction fitted on one half does not lower the Brier
+  score of any TSFM on the other half (`tsfm/correction.py`); it does for AutoETS (-0.4 to -0.5%).
+- **Tied quantiles.** TimesFM-2.5 clips forecasts of non-negative series at zero; tied quantiles now count as a
+  point mass (`notes/deviations.md`, entry 4), which raised its NEM from +0.42 to +0.62.
 
 The TSFM result is therefore weaker than the weather result. All of them over-react, but by how much depends on
 the sample.

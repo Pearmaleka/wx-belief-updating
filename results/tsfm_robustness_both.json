@@ -118,7 +118,7 @@
     0.364,
     [
      0.216,
-     0.536
+     0.535
     ]
    ],
    "extreme share last value": 0.356,
@@ -335,34 +335,34 @@
   },
   "timesfm-2.5": {
    "nem last value": [
-    0.417,
+    0.625,
     [
-     0.246,
-     0.63
+     0.434,
+     0.884
     ]
    ],
-   "extreme share last value": 0.315,
+   "extreme share last value": 0.316,
    "nem centre-0.67sd": [
-    0.103,
+    0.107,
     [
-     -0.05,
-     0.278
+     -0.049,
+     0.279
     ]
    ],
-   "extreme share centre-0.67sd": 0.616,
+   "extreme share centre-0.67sd": 0.615,
    "nem centre": [
-    0.538,
+    0.548,
     [
-     0.357,
-     0.768
+     0.37,
+     0.774
     ]
    ],
-   "extreme share centre": 0.366,
+   "extreme share centre": 0.363,
    "nem centre+0.67sd": [
-    0.392,
+    0.398,
     [
-     0.163,
-     0.646
+     0.168,
+     0.647
     ]
    ],
    "extreme share centre+0.67sd": 0.562,
@@ -374,10 +374,10 @@
     ]
    ],
    "nem last value, nested": [
-    0.417,
+    0.625,
     [
-     0.232,
-     0.623
+     0.406,
+     0.859
     ]
    ],
    "nem_c": [
@@ -387,52 +387,52 @@
      0.741
     ]
    ],
-   "top5 share of sum X": 1.183,
-   "top5 nem without them": -0.078,
+   "top5 share of sum X": 0.848,
+   "top5 nem without them": 0.095,
    "top5 freq": {
-    "H": 41,
-    "Q-DEC": 8,
-    "M": 5,
-    "D": 5,
-    "W-SUN": 4
+    "H": 34,
+    "M": 16,
+    "D": 8,
+    "Q-DEC": 3,
+    "W-SUN": 2
    },
    "top5 configs": {
-    "jena_weather/H": 14,
+    "car_parts/M": 12,
+    "jena_weather/H": 11,
     "bizitobs_l2c/H": 8,
-    "m4_quarterly/Q": 8,
-    "kdd_cup_2018/H": 7,
-    "solar/H": 5,
-    "m4_monthly/M": 5
+    "covid_deaths/D": 7,
+    "kdd_cup_2018/H": 6,
+    "m4_monthly/M": 4
    },
    "top5 capped share": 0.0,
-   "top5 median |p_old - 0.5| at earliest": 0.194,
-   "all median |p_old - 0.5| at earliest": 0.316,
+   "top5 median |p_old - 0.5| at earliest": 0.231,
+   "all median |p_old - 0.5| at earliest": 0.279,
    "minus auto-ets last value": [
-    0.414,
+    0.621,
     [
-     0.223,
-     0.611
+     0.422,
+     0.836
     ]
    ],
    "minus auto-ets centre-0.67sd": [
-    0.374,
+    0.378,
     [
-     0.227,
-     0.544
+     0.235,
+     0.552
     ]
    ],
    "minus auto-ets centre": [
-    0.541,
+    0.55,
     [
-     0.349,
-     0.741
+     0.374,
+     0.75
     ]
    ],
    "minus auto-ets centre+0.67sd": [
-    0.434,
+    0.44,
     [
-     0.269,
-     0.623
+     0.277,
+     0.631
     ]
    ],
    "minus auto-ets nem_c": [

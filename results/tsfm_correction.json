@@ -1,0 +1,422 @@
+{
+ "chronos-bolt-small": {
+  "pilot to replication": {
+   "lam": [
+    -0.584,
+    -0.056,
+    0.057,
+    0.084,
+    -0.402,
+    0.027,
+    0.232
+   ],
+   "all steps": {
+    "brier_raw": 0.1377,
+    "brier_corrected": 0.1384,
+    "change_pct": 0.46,
+    "ci": [
+     -0.14,
+     1.1
+    ]
+   },
+   "newest origin": {
+    "brier_raw": 0.1037,
+    "brier_corrected": 0.1049,
+    "change_pct": 1.11,
+    "ci": [
+     -0.52,
+     2.7
+    ]
+   }
+  },
+  "replication to pilot": {
+   "lam": [
+    -0.051,
+    0.344,
+    -0.055,
+    0.45,
+    -0.013,
+    0.184,
+    -0.153
+   ],
+   "all steps": {
+    "brier_raw": 0.1455,
+    "brier_corrected": 0.1459,
+    "change_pct": 0.31,
+    "ci": [
+     -0.09,
+     0.69
+    ]
+   },
+   "newest origin": {
+    "brier_raw": 0.1114,
+    "brier_corrected": 0.1128,
+    "change_pct": 1.26,
+    "ci": [
+     0.2,
+     2.31
+    ]
+   }
+  }
+ },
+ "chronos-2": {
+  "pilot to replication": {
+   "lam": [
+    -0.203,
+    0.299,
+    -0.493,
+    -0.125,
+    -0.162,
+    -0.466,
+    0.036
+   ],
+   "all steps": {
+    "brier_raw": 0.1371,
+    "brier_corrected": 0.1373,
+    "change_pct": 0.13,
+    "ci": [
+     -0.44,
+     0.7
+    ]
+   },
+   "newest origin": {
+    "brier_raw": 0.1049,
+    "brier_corrected": 0.105,
+    "change_pct": 0.1,
+    "ci": [
+     -0.15,
+     0.35
+    ]
+   }
+  },
+  "replication to pilot": {
+   "lam": [
+    -0.079,
+    0.265,
+    -0.534,
+    0.582,
+    0.137,
+    0.008,
+    -0.127
+   ],
+   "all steps": {
+    "brier_raw": 0.1349,
+    "brier_corrected": 0.1352,
+    "change_pct": 0.26,
+    "ci": [
+     -0.38,
+     0.92
+    ]
+   },
+   "newest origin": {
+    "brier_raw": 0.1104,
+    "brier_corrected": 0.1108,
+    "change_pct": 0.4,
+    "ci": [
+     -0.31,
+     1.21
+    ]
+   }
+  }
+ },
+ "tirex": {
+  "pilot to replication": {
+   "lam": [
+    -0.024,
+    -0.428,
+    -0.201,
+    -0.017,
+    -0.519,
+    -0.134,
+    -0.034
+   ],
+   "all steps": {
+    "brier_raw": 0.1237,
+    "brier_corrected": 0.1243,
+    "change_pct": 0.49,
+    "ci": [
+     -0.12,
+     1.14
+    ]
+   },
+   "newest origin": {
+    "brier_raw": 0.0878,
+    "brier_corrected": 0.0878,
+    "change_pct": -0.05,
+    "ci": [
+     -0.32,
+     0.27
+    ]
+   }
+  },
+  "replication to pilot": {
+   "lam": [
+    0.152,
+    0.043,
+    -0.205,
+    0.328,
+    -0.081,
+    -0.085,
+    -0.06
+   ],
+   "all steps": {
+    "brier_raw": 0.1283,
+    "brier_corrected": 0.1283,
+    "change_pct": 0.0,
+    "ci": [
+     -0.4,
+     0.41
+    ]
+   },
+   "newest origin": {
+    "brier_raw": 0.0998,
+    "brier_corrected": 0.0998,
+    "change_pct": -0.01,
+    "ci": [
+     -0.48,
+     0.53
+    ]
+   }
+  }
+ },
+ "timesfm-2.5": {
+  "pilot to replication": {
+   "lam": [
+    -0.25,
+    -0.247,
+    -0.245,
+    -0.106,
+    -0.411,
+    0.055,
+    -0.065
+   ],
+   "all steps": {
+    "brier_raw": 0.128,
+    "brier_corrected": 0.128,
+    "change_pct": -0.02,
+    "ci": [
+     -0.49,
+     0.48
+    ]
+   },
+   "newest origin": {
+    "brier_raw": 0.0917,
+    "brier_corrected": 0.0915,
+    "change_pct": -0.25,
+    "ci": [
+     -0.81,
+     0.32
+    ]
+   }
+  },
+  "replication to pilot": {
+   "lam": [
+    -0.118,
+    -0.122,
+    -0.292,
+    0.415,
+    -0.19,
+    0.244,
+    -0.201
+   ],
+   "all steps": {
+    "brier_raw": 0.1299,
+    "brier_corrected": 0.1299,
+    "change_pct": -0.0,
+    "ci": [
+     -0.64,
+     0.6
+    ]
+   },
+   "newest origin": {
+    "brier_raw": 0.1024,
+    "brier_corrected": 0.1026,
+    "change_pct": 0.22,
+    "ci": [
+     -1.34,
+     1.9
+    ]
+   }
+  }
+ },
+ "moirai-2": {
+  "pilot to replication": {
+   "lam": [
+    -0.22,
+    -0.091,
+    -0.314,
+    0.101,
+    -0.517,
+    -0.208,
+    0.121
+   ],
+   "all steps": {
+    "brier_raw": 0.1466,
+    "brier_corrected": 0.1469,
+    "change_pct": 0.19,
+    "ci": [
+     -0.31,
+     0.7
+    ]
+   },
+   "newest origin": {
+    "brier_raw": 0.1077,
+    "brier_corrected": 0.1076,
+    "change_pct": -0.08,
+    "ci": [
+     -1.02,
+     0.84
+    ]
+   }
+  },
+  "replication to pilot": {
+   "lam": [
+    0.11,
+    -0.392,
+    -0.218,
+    0.405,
+    -0.024,
+    -0.029,
+    0.083
+   ],
+   "all steps": {
+    "brier_raw": 0.1438,
+    "brier_corrected": 0.1439,
+    "change_pct": 0.07,
+    "ci": [
+     -0.41,
+     0.53
+    ]
+   },
+   "newest origin": {
+    "brier_raw": 0.1125,
+    "brier_corrected": 0.1122,
+    "change_pct": -0.24,
+    "ci": [
+     -0.86,
+     0.36
+    ]
+   }
+  }
+ },
+ "auto-ets": {
+  "pilot to replication": {
+   "lam": [
+    -0.254,
+    0.424,
+    -0.082,
+    0.097,
+    -0.057,
+    0.211,
+    0.521
+   ],
+   "all steps": {
+    "brier_raw": 0.1654,
+    "brier_corrected": 0.1645,
+    "change_pct": -0.54,
+    "ci": [
+     -0.99,
+     -0.08
+    ]
+   },
+   "newest origin": {
+    "brier_raw": 0.1169,
+    "brier_corrected": 0.1159,
+    "change_pct": -0.92,
+    "ci": [
+     -3.1,
+     1.28
+    ]
+   }
+  },
+  "replication to pilot": {
+   "lam": [
+    -0.234,
+    0.39,
+    -0.073,
+    0.433,
+    0.319,
+    0.387,
+    0.251
+   ],
+   "all steps": {
+    "brier_raw": 0.1573,
+    "brier_corrected": 0.1566,
+    "change_pct": -0.43,
+    "ci": [
+     -0.82,
+     -0.02
+    ]
+   },
+   "newest origin": {
+    "brier_raw": 0.113,
+    "brier_corrected": 0.1105,
+    "change_pct": -2.21,
+    "ci": [
+     -3.22,
+     -1.25
+    ]
+   }
+  }
+ },
+ "random-walk": {
+  "pilot to replication": {
+   "lam": [
+    0.097,
+    -0.188,
+    -0.172,
+    0.035,
+    -0.188,
+    -0.224,
+    -0.008
+   ],
+   "all steps": {
+    "brier_raw": 0.1869,
+    "brier_corrected": 0.1872,
+    "change_pct": 0.15,
+    "ci": [
+     -0.12,
+     0.43
+    ]
+   },
+   "newest origin": {
+    "brier_raw": 0.1339,
+    "brier_corrected": 0.1338,
+    "change_pct": -0.07,
+    "ci": [
+     -0.14,
+     0.0
+    ]
+   }
+  },
+  "replication to pilot": {
+   "lam": [
+    -0.154,
+    -0.041,
+    -0.164,
+    0.187,
+    -0.029,
+    0.011,
+    -0.24
+   ],
+   "all steps": {
+    "brier_raw": 0.1875,
+    "brier_corrected": 0.1878,
+    "change_pct": 0.16,
+    "ci": [
+     -0.12,
+     0.43
+    ]
+   },
+   "newest origin": {
+    "brier_raw": 0.1303,
+    "brier_corrected": 0.132,
+    "change_pct": 1.25,
+    "ci": [
+     -0.85,
+     3.38
+    ]
+   }
+  }
+ }
+}

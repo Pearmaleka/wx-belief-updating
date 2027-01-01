@@ -34,3 +34,17 @@ twice WeatherBench2's; a CPU recompute of the same code matched WeatherBench2. A
 (`experiments/wb2_gap.py`). All arms of both checkpoints are therefore rerun in full precision with the same
 design and rng keys (`gpu/slurm_fp32_rerun.sh`, outputs `~/ngcm_fp32` and `~/ngcm28_fp32`). The paper will report
 the full-precision runs; the TF32 runs are kept and compared with them arm by arm.
+
+## 4. TSFM beliefs: tied quantiles (found 2027-01-02)
+
+The pre-registered belief map (`tsfm/PLAN.md`) turns the nine quantiles into P(y_T > c) by probit interpolation.
+When quantiles tied, the code kept the lowest tied level, so at an atom v holding the levels 0.1-0.5 it set
+P(Y <= v) = 0.1 instead of 0.5. Only TimesFM-2.5 produces ties: it was run with `infer_is_positive=True`, which
+clips forecasts of non-negative series at zero. 24% of its forecasts have tied quantiles, and in 6.5% the threshold
+c sits on the tied value (mostly car_parts/M, bizitobs_l2c/H and bitbrains_fast_storage/H). `cdf_from_quantiles`
+now treats tied quantiles as a point mass with a right-continuous CDF (P(Y <= v) is the last tied level); without
+ties it is unchanged (largest difference 2e-16 over 2000 random quantile sets). Chronos-2 has one forecast
+with ties out of 10112 (its pooled beta moves from -0.0686 to -0.0684); no other model has any.
+TimesFM-2.5, pooled: NEM +0.42 -> +0.63, minus AutoETS +0.41 -> +0.62, beta -0.06 -> -0.09, Brier 0.124 -> 0.097;
+pilot NEM +0.46 -> +0.63; replication +0.38 -> +0.62 (minus AutoETS +0.28 -> +0.52). The paper reports the
+corrected numbers.

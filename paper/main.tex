@@ -171,7 +171,8 @@ per configuration, from series drawn at random, the last two non-overlapping win
 windows form the pilot and the other 632 a held-out replication,
 each forecast from 8 consecutive origins. The
 event is that the target exceeds the last value seen at the earliest origin. Beliefs come from each model's nine
-quantiles, interpolated in probit space; quantile heads have no sampling noise. Models: Chronos-Bolt-small,
+quantiles, interpolated in probit space, with tied quantiles (TimesFM-2.5 clips at zero) as a point mass;
+quantile heads have no sampling noise. Models: Chronos-Bolt-small,
 Chronos-2, TiRex, TimesFM-2.5, Moirai-2; references: AutoETS and Gaussian random walks. Bootstrap over series.
 
 \paragraph{Pre-registration.} Both studies were pre-registered before any statistic was computed; GO criteria
@@ -405,7 +406,7 @@ pilot and replication halves.}
 Chronos-Bolt & $+0.28$ [$+0.13$, $+0.44$] & $+0.03$ [$-0.06$, $+0.11$] & $+0.27$ [$+0.11$, $+0.41$] & $+0.45$ & $+0.15$ \\
 Chronos-2 & $+0.36$ [$+0.22$, $+0.54$] & $-0.07$ [$-0.13$, $+0.00$] & $+0.36$ [$+0.20$, $+0.51$] & $+0.50$ & $+0.26$ \\
 TiRex & $+0.41$ [$+0.27$, $+0.58$] & $-0.08$ [$-0.14$, $-0.01$] & $+0.41$ [$+0.25$, $+0.56$] & $+0.50$ & $+0.33$ \\
-TimesFM-2.5 & $+0.42$ [$+0.24$, $+0.63$] & $-0.06$ [$-0.13$, $+0.01$] & $+0.41$ [$+0.23$, $+0.61$] & $+0.46$ & $+0.38$ \\
+TimesFM-2.5 & $+0.62$ [$+0.44$, $+0.85$] & $-0.09$ [$-0.15$, $-0.02$] & $+0.62$ [$+0.41$, $+0.84$] & $+0.63$ & $+0.62$ \\
 Moirai-2 & $+0.79$ [$+0.59$, $+1.04$] & $-0.07$ [$-0.15$, $-0.01$] & $+0.79$ [$+0.57$, $+1.04$] & $+0.87$ & $+0.72$ \\
 \midrule
 AutoETS & $+0.00$ [$-0.10$, $+0.13$] & $+0.16$ [$+0.09$, $+0.24$] & -- & $-0.09$ & $+0.11$ \\
@@ -417,14 +418,14 @@ Gaussian random walk & $+0.23$ [$+0.15$, $+0.33$] & $-0.09$ [$-0.13$, $-0.04$] &
 Table~\ref{tab:tsfm} and Figure~\ref{fig:tsfm}. Pooled over 1264 series, every TSFM over-reacts, by 28--79\%,
 and every TSFM is jumpier than AutoETS, which is close to rational (and, by its error slope, slightly sticky). A
 Gaussian random walk, which treats every new point as permanent, over-reacts by 23\%; the TSFMs behave more like
-it than like ETS. Accuracy at the newest origin is similar across models (Brier 0.094--0.124; AutoETS 0.115), so
-the difference is in updating. The pre-registered replication on the held-out half is weaker: all five TSFMs
-still have $\NEM>0$ with intervals excluding zero, but against AutoETS only TimesFM-2.5 ($+0.28$) and Moirai-2
+it than like ETS. At the newest origin the TSFMs are, if anything, more accurate (Brier 0.094--0.110; AutoETS 0.115),
+so the difference is in updating. The pre-registered replication on the held-out half is weaker: all five TSFMs
+still have $\NEM>0$ with intervals excluding zero, but against AutoETS only TimesFM-2.5 ($+0.52$) and Moirai-2
 ($+0.62$) stay clearly above, and the error slopes, negative for four TSFMs in the pilot, are near zero. The
 excess is concentrated. The 5\% of series with the largest contributions carry 69--133\% of the net sum, mostly
 hourly weather, cloud and air-quality series and quarterly M4 series; they are not the series whose beliefs sit
-near 0 or 1 (median $|p-0.5|$ at the first origin 0.19--0.29, against 0.28--0.32 overall). Without them Moirai-2
-stays positive ($+0.24$) and the other TSFMs fall to between $-0.09$ and $+0.04$, but trimming lowers every
+near 0 or 1 (median $|p-0.5|$ at the first origin 0.21--0.29, against 0.28--0.32 overall). Without them Moirai-2
+($+0.24$) and TimesFM-2.5 ($+0.10$) stay positive and the other three fall to between $-0.09$ and $+0.04$, but trimming lowers every
 forecaster, AutoETS to $-0.30$. What is stable is the comparison with AutoETS (Appendix~\ref{app:tsfm}). With
 event thresholds centred on each series' own 8-step changes, the level of $\NEM$ moves (AutoETS is sticky,
 $-0.27$, at the lowest threshold), but under all four events every TSFM exceeds AutoETS, by 0.23--0.79, each
@@ -617,7 +618,7 @@ from AutoETS with 95\% intervals (bottom).}
 Chronos-Bolt & $+0.28$ & $+0.14$ & $+0.29$ & $+0.19$ & $+1.06$ \\
 Chronos-2 & $+0.36$ & $+0.18$ & $+0.36$ & $+0.38$ & $+1.05$ \\
 TiRex & $+0.41$ & $+0.08$ & $+0.24$ & $+0.19$ & $+0.03$ \\
-TimesFM-2.5 & $+0.42$ & $+0.10$ & $+0.54$ & $+0.39$ & $+0.29$ \\
+TimesFM-2.5 & $+0.62$ & $+0.11$ & $+0.55$ & $+0.40$ & $+0.29$ \\
 Moirai-2 & $+0.79$ & $+0.28$ & $+0.73$ & $+0.47$ & $+0.53$ \\
 AutoETS & $+0.00$ & $-0.27$ & $+0.00$ & $-0.04$ & $-0.06$ \\
 Random walk & $+0.23$ & $+0.06$ & $+0.34$ & $+0.37$ & $-0.36$ \\
@@ -626,7 +627,7 @@ Random walk & $+0.23$ & $+0.06$ & $+0.34$ & $+0.37$ & $-0.36$ \\
 Chronos-Bolt & $+0.27$ [$0.11$, $0.41$] & $+0.42$ [$0.25$, $0.61$] & $+0.29$ [$0.14$, $0.44$] & $+0.23$ [$0.08$, $0.41$] & $+1.12$ [$0.53$, $1.96$] \\
 Chronos-2 & $+0.36$ [$0.21$, $0.52$] & $+0.45$ [$0.30$, $0.62$] & $+0.37$ [$0.22$, $0.52$] & $+0.42$ [$0.25$, $0.64$] & $+1.10$ [$0.48$, $1.99$] \\
 TiRex & $+0.41$ [$0.26$, $0.57$] & $+0.35$ [$0.21$, $0.50$] & $+0.25$ [$0.11$, $0.38$] & $+0.23$ [$0.10$, $0.37$] & $+0.09$ [$-0.28$, $0.60$] \\
-TimesFM-2.5 & $+0.41$ [$0.22$, $0.61$] & $+0.37$ [$0.23$, $0.54$] & $+0.54$ [$0.35$, $0.74$] & $+0.43$ [$0.27$, $0.62$] & $+0.34$ [$0.00$, $0.77$] \\
+TimesFM-2.5 & $+0.62$ [$0.42$, $0.84$] & $+0.38$ [$0.24$, $0.55$] & $+0.55$ [$0.37$, $0.75$] & $+0.44$ [$0.28$, $0.63$] & $+0.34$ [$0.00$, $0.77$] \\
 Moirai-2 & $+0.79$ [$0.57$, $1.04$] & $+0.56$ [$0.37$, $0.77$] & $+0.73$ [$0.53$, $0.96$] & $+0.51$ [$0.32$, $0.76$] & $+0.58$ [$0.24$, $1.03$] \\
 Random walk & $+0.23$ [$0.11$, $0.33$] & $+0.33$ [$0.23$, $0.43$] & $+0.34$ [$0.23$, $0.46$] & $+0.41$ [$0.30$, $0.52$] & $-0.30$ [$-0.59$, $0.00$] \\
 \bottomrule
