@@ -127,7 +127,11 @@ $\mathrm{MSE}_k-\mathrm{MSE}_{k+1}=E[d^2](1+2\beta)$, so $\NEM_c=-2\beta/(1+2\be
 
 \paragraph{Cost.} The one-step correction $p^*=p+\lambda d$ has Brier score $\mathrm{BS}-2\lambda C+\lambda^2M$
 with $C=E[(o-p)d]$ and $M=E[d^2]$, minimized at $\lambda=\beta$ with gain $\beta^2M$. Because $M$ is small next to
-the Brier score, a sharp violation can be worth little.
+the Brier score, a sharp violation can be worth little. The same algebra says why the test is needed. A forecaster
+that minimized a proper score at every lead would be a martingale by the tower property, so violations come from
+approximation error; proper scores see that error only at second order ($\beta^2M$), while $\NEM$ sees it at
+first order ($\NEM_c\approx-2\beta$). Accuracy metrics therefore cannot flag an updating error until it is large,
+and training on them gives no pressure to remove it.
 
 \section{Data and design}
 
