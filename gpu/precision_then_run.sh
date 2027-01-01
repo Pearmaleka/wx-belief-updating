@@ -27,10 +27,16 @@ env NVIDIA_TF32_OVERRIDE=0 python gpu/precision_micro.py
 
 CHECK=(--start 2020-01-11 --end 2020-01-11 --members 16 --days 2 --kappas 1 --no-chain --matmul-precision highest)
 T="$HOME/prec_check_gpu"
-try() {  # name, then environment assignments (possibly none)
-  local name=$1; shift
-  echo "== candidate $name: ${*:-no extra settings}"
-  env "$@" python gpu/run_neuralgcm_kappa.py "${CHECK[@]}" --out "$T/$name" || return 2
+# candidate: environment assignments (no spaces inside a value) and the Fourier method
+declare -A ENVS=([highest]="" [notf32]="NVIDIA_TF32_OVERRIDE=0" [notriton]="XLA_FLAGS=--xla_gpu_enable_triton_gemm=false"
+                 [nocmdbuf]="XLA_FLAGS=--xla_gpu_enable_command_buffer=" [fmatmul]=""
+                 [all]="NVIDIA_TF32_OVERRIDE=0 XLA_FLAGS=--xla_gpu_enable_triton_gemm=false")
+declare -A FOUR=([highest]=auto [notf32]=auto [notriton]=auto [nocmdbuf]=auto [fmatmul]=matmul [all]=matmul)
+try() {
+  local name=$1
+  echo "== candidate $name: ${ENVS[$name]:-no extra settings}, Fourier ${FOUR[$name]}"
+  env ${ENVS[$name]} python gpu/run_neuralgcm_kappa.py "${CHECK[@]}" --fourier "${FOUR[$name]}" --out "$T/$name" \
+      || return 2
   python experiments/wb2_gap.py --runs "$T/$name/1" --var geopotential500 --start 2020-01-11 --end 2020-01-11 \
       --lead-days 1 --out "$T/$name/wb2_gap_z500.json" | grep -E " 0h " || return 2
   local d
@@ -40,18 +46,16 @@ try() {  # name, then environment assignments (possibly none)
 }
 
 try highest  # the production setting: expected to fail on this GPU
-declare -A SET=([notf32]="NVIDIA_TF32_OVERRIDE=0" [notriton]="XLA_FLAGS=--xla_gpu_enable_triton_gemm=false"
-                [nocmdbuf]="XLA_FLAGS=--xla_gpu_enable_command_buffer=")
 pass=""
-for name in notf32 notriton nocmdbuf; do
-  if try "$name" ${SET[$name]}; then pass=$name; break; fi
+for name in notf32 notriton nocmdbuf fmatmul all; do
+  if try "$name"; then pass=$name; break; fi
 done
 if [ -z "$pass" ]; then
   echo "no candidate matches WeatherBench2: no production run"
   exit 1
 fi
-echo "== production run with $pass (${SET[$pass]})"
-export "${SET[$pass]}"
+echo "== production run with $pass (${ENVS[$pass]:-no extra settings}, Fourier ${FOUR[$pass]})"
+for kv in ${ENVS[$pass]}; do export "$kv"; done
 export KAPPA_OUT="$HOME/ngcm_fp32b"  # a follow-on job writes to the same folder
 python gpu/run_neuralgcm_kappa.py --start 2020-01-01 --end 2020-03-31 --members 16 --days 10 --kappas 1 1.5 1.25 \
-    --placebo 1.5 --placebo-first --matmul-precision highest --out "$KAPPA_OUT"
+    --placebo 1.5 --placebo-first --matmul-precision highest --fourier "${FOUR[$pass]}" --out "$KAPPA_OUT"
