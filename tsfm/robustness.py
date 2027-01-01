@@ -1,13 +1,15 @@
 """Robustness checks of the TSFM result (exploratory, added 2027-01-01 after an outside review).
 
-1. Nested information sets: series whose context is capped at 2048 points drop the oldest point at each new
-   origin; the others keep their whole history. NEM on each subset.
+1. Nested information sets: a context capped at 2048 points at every origin would drop its oldest point at each
+   new origin; a context with a fixed first point gains one point per origin, so the information sets are nested.
+   NEM on each subset.
 2. Event thresholds: besides "above the last value seen at the earliest origin", thresholds centred on the
    context's own 8-step changes, c = x_last + mean + z * sd with z in {-0.67, 0, +0.67}, so beliefs start away
    from 0 and 1 on trending series.
 3. A continuous version: predictive mean and variance from the nine quantiles (mean of the quantiles; variance
    from q90 - q10 as for a normal), in units of each series' scale; NEM_c = sum d^2 / sum (v_old - v_new) - 1.
 4. Which series carry the excess: the 5% of series with the largest contributions to sum X.
+5. Paired differences from AutoETS (same bootstrap draws of series for both models) for every event and NEM_c.
 
 TSFM_HALF=both python tsfm/robustness.py      # pilot + replication, as in the paper
 """
@@ -104,6 +106,13 @@ def ci(fn, n, rng):
     return np.percentile([fn(rng.integers(0, n, n)) for _ in range(B)], [2.5, 97.5]).round(3).tolist()
 
 
+def paired_minus(a, b, fn, n, rng):
+    """fn(model a) - fn(model b) on the same resampled series, with a percentile interval."""
+    draws = [rng.integers(0, n, n) for _ in range(B)]
+    diff = [fn(a, i) - fn(b, i) for i in draws]
+    return [round(fn(a, None) - fn(b, None), 3), np.percentile(diff, [2.5, 97.5]).round(3).tolist()]
+
+
 def main():
     rng = np.random.default_rng(0)
     sets = list(item_sets())
@@ -112,8 +121,9 @@ def main():
     capped = np.array([r["n_early"] == r["n_late"] == 2048 for r in table])
     nested = np.array([r["n_late"] - r["n_early"] == S - 1 for r in table])
     print(f"{A.HALF}: {n} series; context capped at 2048 (oldest point dropped at each origin): {capped.sum()}; "
-          f"whole history kept: {nested.sum()}; other: {n - capped.sum() - nested.sum()}", flush=True)
+          f"fixed first point, nested: {nested.sum()}; other: {n - capped.sum() - nested.sum()}", flush=True)
     res = dict(n=n, n_capped=int(capped.sum()), n_nested=int(nested.sum()), models={})
+    keep = {}
     for model in MODELS:
         ps, ms, vs, offs = collections.defaultdict(list), [], [], 0
         for items, prefix in sets:
@@ -130,6 +140,7 @@ def main():
             vs.append(v / sc ** 2)
         p = {k: np.concatenate(x) for k, x in ps.items()}
         m, v = np.concatenate(ms), np.concatenate(vs)
+        keep[model] = (p, m, v)
         r = {}
         for k, pk in p.items():
             r[f"nem {k}"] = [round(nem_bin(pk), 3), ci(lambda i, pk=pk: nem_bin(pk, i), n, rng)]
@@ -154,6 +165,16 @@ def main():
         print(f"{model:19s} " + "; ".join(f"{k}: {val}" for k, val in r.items() if k.startswith("nem")), flush=True)
         print(f"{'':19s} top 5%: share {r['top5 share of sum X']}, NEM without {r['top5 nem without them']}, "
               f"freq {r['top5 freq']}, capped {r['top5 capped share']}, configs {r['top5 configs']}", flush=True)
+    ref = keep["auto-ets"]
+    for model in MODELS:
+        if model == "auto-ets":
+            continue
+        p, m, v = keep[model]
+        r = res["models"][model]
+        for k in p:
+            r[f"minus auto-ets {k}"] = paired_minus(p[k], ref[0][k], nem_bin, n, rng)
+        r["minus auto-ets nem_c"] = paired_minus((m, v), (ref[1], ref[2]), lambda mv, i: nem_cont(*mv, i), n, rng)
+        print(f"{model:19s} " + "; ".join(f"{k}: {val}" for k, val in r.items() if k.startswith("minus")), flush=True)
     res["freq_all"] = dict(collections.Counter(t["freq"] for t in table).most_common())
     out = A.ROOT / "results" / f"tsfm_robustness_{A.HALF}.json"
     out.write_text(json.dumps(res, indent=1))
