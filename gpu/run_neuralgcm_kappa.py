@@ -48,6 +48,21 @@ def load_model(gcs, name: str = MODEL):
         return neuralgcm.PressureLevelModel.from_checkpoint(pickle.load(f))
 
 
+def set_numerics(fourier: str = "auto", precision: str = "default") -> None:
+    """Numerics switches for checks against WeatherBench2 (call before the model is built).
+
+    precision: JAX's default float32 matmul precision; "default" is TF32 on recent NVIDIA GPUs.
+    fourier: dinosaur's longitude Fourier transforms; "auto" is cuFFT on GPU since dinosaur 1.5, a matmul elsewhere.
+    """
+    if precision != "default":
+        jax.config.update("jax_default_matmul_precision", precision)
+    if fourier != "auto":
+        from dinosaur import spherical_harmonic as sh
+        if not hasattr(getattr(sh, "FastSphericalHarmonics", None), "resolved_fourier_method"):
+            raise SystemExit("--fourier needs a dinosaur version with a Fourier-method switch (1.5 or later)")
+        sh.FastSphericalHarmonics.resolved_fourier_method = property(lambda self: fourier)
+
+
 _RG = {}
 
 
@@ -203,7 +218,13 @@ def main():
     ap.add_argument("--placebo-shift", type=int, default=-365, help="days from the init to the placebo increment")
     ap.add_argument("--no-chain", action="store_true",
                     help="under SLURM, do not submit a follow-on job for the work this job may not finish")
+    ap.add_argument("--fourier", choices=["auto", "matmul", "fft"], default="auto",
+                    help="dinosaur's longitude Fourier transforms (auto: cuFFT on GPU); for numerics checks")
+    ap.add_argument("--matmul-precision", choices=["default", "highest"], default="default",
+                    help="JAX's default float32 matmul precision (default: TF32 on recent GPUs); for numerics checks")
     a = ap.parse_args()
+    numerics = f"{a.fourier},{a.matmul_precision}"
+    set_numerics(a.fourier, a.matmul_precision)
     if a.bench:
         a.start = a.end = "2020-02-14"
         a.members, a.days, a.kappas, a.placebo = a.batch, 2, [1.0, 1.5], []
@@ -215,6 +236,9 @@ def main():
     gcs = gcsfs.GCSFileSystem(token="anon")
     model = load_model(gcs, a.model)
     print(f"model {a.model}: grid {model.data_coords.horizontal.nodal_shape}, step {model.timestep}", flush=True)
+    shi = getattr(model.model_coords.horizontal, "spherical_harmonics", None)
+    print(f"numerics {numerics}: {type(shi).__name__}, Fourier {getattr(shi, 'resolved_fourier_method', 'matmul')}, "
+          f"matmul precision {jax.config.jax_default_matmul_precision}", flush=True)
     rg, _, _ = wb2_regridder(model)
     inits = np.arange(np.datetime64(a.start), np.datetime64(a.end) + np.timedelta64(1, "D"), np.timedelta64(1, "D"))
     arms = [f"{k:g}" for k in a.kappas] + [f"p{k:g}" for k in a.placebo]
@@ -230,9 +254,11 @@ def main():
             for f in sorted((Path(a.out) / m).glob("*.npz"))[:1]:
                 with np.load(f) as z:
                     shape, mod = z["x"].shape, (str(z["model"]) if "model" in z.files else MODEL)
-                if shape[:2] != (a.members, a.days + 1) or mod != a.model:
-                    raise SystemExit(f"{f} holds {shape[0]} members x {shape[1] - 1} days of {mod}; this run asks "
-                                     f"for {a.members} x {a.days} of {a.model}: use the same design or another --out")
+                    num = str(z["numerics"]) if "numerics" in z.files else "auto,default"
+                if shape[:2] != (a.members, a.days + 1) or mod != a.model or num != numerics:
+                    raise SystemExit(f"{f} holds {shape[0]} members x {shape[1] - 1} days of {mod} ({num}); this run "
+                                     f"asks for {a.members} x {a.days} of {a.model} ({numerics}): use the same design "
+                                     "or another --out")
     if a.bench:
         work = [(t, [f"{k:g}" for k in a.kappas]) for t in ts]
     else:
@@ -253,7 +279,8 @@ def main():
         cmd = ["sbatch", "--parsable", f"--dependency=afterany:{os.environ['SLURM_JOB_ID']}", *part,
                str(Path(__file__).resolve().with_name("slurm_studenthpc.sh")), "--start", a.start, "--end", a.end,
                "--members", str(a.members), "--days", str(a.days), "--batch", str(a.batch),
-               "--model", a.model, "--kappas", *[f"{k:g}" for k in a.kappas]]
+               "--model", a.model, "--fourier", a.fourier, "--matmul-precision", a.matmul_precision,
+               "--kappas", *[f"{k:g}" for k in a.kappas]]
         if a.placebo:
             cmd += ["--placebo", *[f"{k:g}" for k in a.placebo], "--placebo-shift", str(a.placebo_shift)]
         try:
@@ -308,7 +335,7 @@ def main():
                 d = Path(a.out) / m
                 d.mkdir(parents=True, exist_ok=True)
                 np.savez_compressed(d / f"{_tag(t)}.npz", x=x, init=str(t), kappa=k, model=a.model, placebo=placebo,
-                                    placebo_shift_days=a.placebo_shift if placebo else 0,
+                                    placebo_shift_days=a.placebo_shift if placebo else 0, numerics=numerics,
                                     vars=np.array([f"{v}{lev}" for v, lev in SAVE]))
             except Exception:
                 if not placebo:

@@ -75,3 +75,20 @@ the distance between the two ensemble means and mean differences in K and m; WB2
 python experiments/wb2_gap.py --runs ~/ngcm_kappa/1 --var geopotential500 --lead-days 5
 python experiments/wb2_gap.py --runs ~/ngcm_kappa/1 --var temperature850 --lead-days 5
 ```
+
+Numerics check. Recomputed on CPU for two inits, lead 0 of our pipeline matches WB2's (ensemble means within
+0.0001 in standardized MSE), and NeuralGCM 1.1.0 and 1.2.2 give the same members to 0.02 m once JAX's old
+random-number layout is used (`JAX_THREEFRY_PARTITIONABLE=false`). So the day-1 gap appears during the forecast. On
+GPU, dinosaur 1.5 does the longitude Fourier transforms with cuFFT (`RealSphericalHarmonicsWithZeroImag`, a matmul
+on CPU) and JAX multiplies float32 matrices in TF32 by default. Short runs with either switched off, in folders of
+their own, compared with WB2 on the same inits:
+
+```bash
+for v in "--fourier matmul" "--matmul-precision highest"; do
+  d=$HOME/ngcm_numerics/$(echo $v | tr -d ' -')
+  sbatch --export=ALL,KAPPA_OUT=$d gpu/slurm_studenthpc.sh --start 2020-01-11 --end 2020-01-20 --members 16 \
+      --days 2 --kappas 1 --no-chain $v
+done
+python experiments/wb2_gap.py --runs ~/ngcm_numerics/fouriermatmul/1 --var geopotential500 --lead-days 2 \
+    --start 2020-01-11 --end 2020-01-20    # and the same for the other folder and for ~/ngcm_kappa/1
+```
