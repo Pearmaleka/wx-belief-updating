@@ -88,7 +88,11 @@ the normalized excess movement
 \begin{equation}
 \NEM=\frac{\sum X}{\sum R},\qquad X=d\,(1-2p_{\mathrm{old}}),\quad R=u(p_{\mathrm{old}})-u(p_{\mathrm{new}}),
 \end{equation}
-is zero for a rational forecaster; $\NEM=0.2$ means beliefs move 20\% more than the information justifies. For a
+is zero for a rational forecaster; $\NEM=0.2$ means beliefs move 20\% more than the information justifies.
+``Rational'' means that the $p_k$ are the conditional probabilities of the real events: the expectation is over
+the true data-generating process, so the test is joint in coherence and correctness. A model that updates
+coherently under its own, wrong model of the world fails it (the Gaussian random walk of Section~\ref{sec:tsfm}
+is an example). For a
 continuous target with predictive mean $m_k$ and variance $v_k$, the law of total variance gives
 $E[(m_{k+1}-m_k)^2]=E[v_k-v_{k+1}]$. Neither identity uses observations; they enter only at the last step, where
 the identities become $E[(o-p)^2]=E[u(p)]$ and the spread--skill identity $E[(y-m)^2]=E[v]$. Two further tests
@@ -101,17 +105,24 @@ frequency $\hat p$ has $E[(\Delta\hat p)^2]=E[d^2]+(U_k+U_{k+1})/K$ and $E[u(\ha
 $\NEM$ is biased upward by about $2U/(KR)$. With 24-hour steps $2U\approx25R$, so the bias is about $+0.5$ at
 $K=50$ and $+3$ at $K=8$. We split each ensemble into halves $A$ and $B$ that are independent given the
 initialization and use only cross-half products: movement $\Delta\hat p_A\Delta\hat p_B$, uncertainty
-$[\hat p_A(1-\hat p_B)+\hat p_B(1-\hat p_A)]/2$, variance $[s_A^2+s_B^2+(m_A-m_B)^2]/2$. These are unbiased for the
-infinite ensemble and need neither independence within a half nor across initializations. On synthetic Bayesian
-streams the split-half $\NEM$ is zero within 0.03 and an injected over-reaction is detected; on real ensembles,
-subsampling 8 to 56 members leaves it unchanged within 0.012 while the naive estimate falls as $1/K$
-(Figure~\ref{fig:size}).
+$[\hat p_A(1-\hat p_B)+\hat p_B(1-\hat p_A)]/2$, variance $[s_A^2+s_B^2+(m_A-m_B)^2]/2$, where $s_A^2$ is the
+variance of the members of half $A$ about their own mean, divided by their number (not by that number minus
+one). Each term is unbiased for its infinite-ensemble value: for the variance, $E[s_A^2]=v-\mathrm{Var}(m_A)$ and
+$E[(m_A-m_B)^2]=2\,\mathrm{Var}(m_A)$, whatever the correlation of members within a half; only the two halves must
+be independent given the initialization, and initializations need not be independent of each other. $\NEM$ is a
+ratio of such sums, so it is consistent as the number of forecast pairs grows rather than exactly unbiased. On
+synthetic Bayesian streams (Appendix~\ref{app:synthetic}) the split-half $\NEM$ is within 0.03 of zero for 8 to 50
+members, where the naive estimate is $+0.9$ to $+5.9$, and injected over-reaction or over-confidence is recovered
+at every ensemble size; on real ensembles, subsampling 8 to 56 members leaves it unchanged within 0.012 while the
+naive estimate falls as $1/K$ (Figure~\ref{fig:size}).
 
 \paragraph{Static and dynamic violations.} A forecaster with rational means but variance scaled by $s^2$ has
 $\NEM_c=1/s^2-1$; one whose anomalies are scaled by $\gamma$ has $\NEM_c=\gamma^2-1$ and $\beta=(1-\gamma)/\gamma$.
 Both are visible to per-lead verification. To isolate the rest, we fit per-lead linear maps on the first half of
 each year---bias, amplitude (Mincer--Zarnowitz slope), spread, and a linear recalibration of event
-probabilities---and rerun the test on the second half. What remains is dynamic. With calibrated spread,
+probabilities, $p'=q_k+r_kp$ with $q_k,r_k$ from the least-squares regression of outcomes on the split-half
+probability at lead $k$---and rerun the test on the second half. We do not clip $p'$ to $[0,1]$: identity (1) is
+algebraic and holds for any real $p$. What remains is dynamic. With calibrated spread,
 $\mathrm{MSE}_k-\mathrm{MSE}_{k+1}=E[d^2](1+2\beta)$, so $\NEM_c=-2\beta/(1+2\beta)$.
 
 \paragraph{Cost.} The one-step correction $p^*=p+\lambda d$ has Brier score $\mathrm{BS}-2\lambda C+\lambda^2M$
@@ -131,8 +142,11 @@ Halves follow the store order after checking that members have no pairing; FGN's
 model. Truth-based statistics use the analysis each system starts from. Inference: paired block bootstrap over
 14-day blocks.
 
-\paragraph{Time series.} GIFT-Eval \citep{aksu2024gifteval} windows from a companion study: annual series and
-all-zero contexts dropped; the even-positioned 632 windows form the pilot and the other 632 a held-out replication,
+\paragraph{Time series.} GIFT-Eval \citep{aksu2024gifteval} test windows from 19 dataset--frequency
+configurations (hourly to yearly; energy, transport, nature, sales, health, economics, cloud operations): up to 80
+per configuration, from series drawn at random, the last two non-overlapping windows of each, with contexts of up to
+2048 points, identical for every model. Annual series and all-zero contexts are dropped; the even-positioned 632
+windows form the pilot and the other 632 a held-out replication,
 each forecast from 8 consecutive origins. The
 event is that the target exceeds the last value seen at the earliest origin. Beliefs come from each model's nine
 quantiles, interpolated in probit space; quantile heads have no sampling noise. Models: Chronos-Bolt-small,
@@ -405,9 +419,11 @@ uncertainty reduction and corrected for ensemble size.
 
 Limitations: coarse fields, one year per AI weather system, a TSFM effect whose size depends on the sample; systems
 start from different analyses; the initialization experiment covers one season, two checkpoints and 16 members;
-the martingale property assumes a growing information set, which cycling data assimilation and long TSFM contexts
-satisfy only approximately; and the test detects violations without saying how to fix them, while the obvious
-fixes are worth little.
+the martingale property assumes a growing information set. Cycled data assimilation keeps the sets nested even
+though a 4D-Var window reaches a few hours past the nominal time, because each analysis carries all earlier
+observations through its background; TSFM contexts capped at 2048 points drop the oldest point at each new origin
+on long series. And the test detects violations without saying how to fix them, while the obvious fixes are worth
+little.
 
 \paragraph{Reproducibility.} Code, pre-registrations, deviation log, results and figures:
 \url{https://github.com/Pearmaleka/wx-belief-updating}. Extraction reads the public WeatherBench2 bucket.
@@ -445,5 +461,37 @@ fixes are worth little.
 \caption{Naive (dashed) and split-half (solid) excess movement on random member subsets, T850 2020.}
 \label{fig:size}
 \end{figure}
+
+\section{Synthetic Bayesian streams}\label{app:synthetic}
+The truth is $Y\sim N(0,1)$ at 4000 valid times $\times$ 8 independent points. Signals $Y+\epsilon_j$,
+$\epsilon_j\sim N(0,4)$, arrive one per step over 15 steps, and the forecaster's posterior after $t$ signals is
+$N(\mu_t,\sigma_t^2)$ with $\sigma_t^{-2}=1+t/4$ and $\mu_t=\sigma_t^2\sum_{j\le t}(Y+\epsilon_j)/4$, exactly
+Bayesian. An ensemble of $K$ members is drawn from the posterior at each step; the event is $Y>1$. Over-reaction
+$\theta$ replaces $\mu_t$ by $\mu_t+\theta(\mu_t-\mu_{t-1})$; a spread factor $s$ scales $\sigma_t$, for which
+Section~\ref{sec:test} gives $\NEM_c=1/s^2-1$ ($+0.56$ for $s=0.8$, $-0.36$ for $s=1.25$). Table~\ref{tab:synthetic}
+gives the internal-step statistics (code: \texttt{tests/test\_stats.py}).
+
+\begin{table}[h]
+\centering\small
+\caption{Split-half and naive excess movement on synthetic streams (internal steps, one seed).}
+\label{tab:synthetic}
+\begin{tabular}{lccccc}
+\toprule
+stream & $K$ & $\NEM$ split-half & $\NEM_c$ split-half & $\NEM$ naive & $\beta$ \\
+\midrule
+rational & 8 & $-0.029$ & $-0.005$ & $+5.94$ & $+0.011$ \\
+ & 16 & $+0.004$ & $-0.008$ & $+2.78$ & $-0.007$ \\
+ & 50 & $+0.009$ & $-0.002$ & $+0.85$ & $-0.011$ \\
+over-reaction $\theta=0.25$ & 8 & $+0.557$ & $+0.641$ & $+6.49$ & $-0.188$ \\
+ & 50 & $+0.624$ & $+0.642$ & $+1.47$ & $-0.196$ \\
+over-reaction $\theta=0.5$ & 8 & $+1.481$ & $+1.579$ & $+7.57$ & $-0.292$ \\
+ & 50 & $+1.524$ & $+1.575$ & $+2.39$ & $-0.295$ \\
+spread $s=0.8$ & 8 & $+0.635$ & $+0.557$ & $+7.34$ & $-0.070$ \\
+ & 50 & $+0.712$ & $+0.558$ & $+1.67$ & $-0.083$ \\
+spread $s=1.25$ & 8 & $-0.352$ & $-0.365$ & $+5.53$ & $+0.129$ \\
+ & 50 & $-0.333$ & $-0.361$ & $+0.51$ & $+0.110$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \end{document}
