@@ -59,3 +59,16 @@ one run 0.013), and three seeds at M = 16 give -0.007, -0.005 and -0.003 (standa
 is read as chance, the code is unchanged, and the TSFM runs keep seed 0. The Monte Carlo standard error of NEM_Q at
 M = 4 is about 0.013 for this control. First beliefs of the self-generated runs match the real analysis to 4e-6
 (batch composition), so the analysis checks them to 1e-4.
+
+## 6. The full-precision rerun on the RTX 5090 was not full precision (found 2027-01-02)
+
+The 1.4 degree rerun (job 146162, RTX 5090, `--matmul-precision highest`) decoded the same lead-0 state as the TF32
+run on the same GPU: on its first 5 inits, T850 at lead 0 is 0.0140 away from WeatherBench2 in both runs, with an
+rms difference of 0.224 K in both (`experiments/wb2_gap.py`). The flag therefore does not give full float32 on this
+GPU, although it did on the 3080 Ti (2020-01-11 matched WeatherBench2). The job was cancelled after 5 inits per arm
+and its outputs (`~/ngcm_fp32`) are not used. `gpu/precision_then_run.sh` tries candidate settings on the 5090 against
+WeatherBench2 (CUDA libraries with TF32 off, no Triton GEMM, no command buffers, Fourier transforms as matmuls) and
+runs the 1.4 degree rerun into `~/ngcm_fp32b` with the first that matches; the design (arms, days, members, dates)
+is unchanged. The 2.8 degree rerun continues on the 3080 Ti (job 146157). A first check job (146181) inherited
+`JAX_PLATFORMS=cpu` from the shell that submitted it and ran on the CPU; it was cancelled, and the GPU job scripts now
+unset that variable.
