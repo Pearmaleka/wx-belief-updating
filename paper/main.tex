@@ -362,9 +362,16 @@ it than like ETS. Accuracy at the newest origin is similar across models (Brier 
 the difference is in updating. The pre-registered replication on the held-out half is weaker: all five TSFMs
 still have $\NEM>0$ with intervals excluding zero, but against AutoETS only TimesFM-2.5 ($+0.28$) and Moirai-2
 ($+0.62$) stay clearly above, and the error slopes, negative for four TSFMs in the pilot, are near zero. The
-excess is concentrated: the 5\% of series with the largest contributions carry a quarter of the total, and
-without them Moirai-2 stays positive while Chronos-2 and TiRex fall to about zero (AutoETS falls to $-0.29$). We
-therefore read the TSFM result as robust in sign and sample-dependent in size.
+excess is concentrated. The 5\% of series with the largest contributions carry 69--133\% of the net sum, mostly
+hourly weather, cloud and air-quality series and quarterly M4 series; they are not the series whose beliefs sit
+near 0 or 1 (median $|p-0.5|$ at the first origin 0.19--0.29, against 0.28--0.32 overall). Without them Moirai-2
+stays positive ($+0.24$) while the other TSFMs fall to between $-0.09$ and $+0.04$ (AutoETS to $-0.30$). Three
+checks support the sign (Appendix~\ref{app:tsfm}). With event thresholds centred on each series' own 8-step
+changes the TSFMs stay above AutoETS. In a continuous version, with means and variances from the quantiles, the
+Chronos models and Moirai-2 over-react clearly ($\NEM_c$ $+0.53$ to $+1.06$) while TiRex ($+0.03$) and
+TimesFM-2.5 ($+0.29$) cannot be told from zero. And every context holds the series' whole history at every
+origin, so the information sets are nested. We therefore read the TSFM result as robust in sign and
+sample-dependent in size.
 
 \begin{figure}[t]
 \centering
@@ -421,9 +428,8 @@ Limitations: coarse fields, one year per AI weather system, a TSFM effect whose 
 start from different analyses; the initialization experiment covers one season, two checkpoints and 16 members;
 the martingale property assumes a growing information set. Cycled data assimilation keeps the sets nested even
 though a 4D-Var window reaches a few hours past the nominal time, because each analysis carries all earlier
-observations through its background; TSFM contexts capped at 2048 points drop the oldest point at each new origin
-on long series. And the test detects violations without saying how to fix them, while the obvious fixes are worth
-little.
+observations through its background, and our TSFM contexts hold each series' whole history at every origin. And
+the test detects violations without saying how to fix them, while the obvious fixes are worth little.
 
 \paragraph{Reproducibility.} Code, pre-registrations, deviation log, results and figures:
 \url{https://github.com/Pearmaleka/wx-belief-updating}. Extraction reads the public WeatherBench2 bucket.
@@ -490,6 +496,33 @@ spread $s=0.8$ & 8 & $+0.635$ & $+0.557$ & $+7.34$ & $-0.070$ \\
  & 50 & $+0.712$ & $+0.558$ & $+1.67$ & $-0.083$ \\
 spread $s=1.25$ & 8 & $-0.352$ & $-0.365$ & $+5.53$ & $+0.129$ \\
  & 50 & $-0.333$ & $-0.361$ & $+0.51$ & $+0.110$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{TSFM robustness}\label{app:tsfm}
+Pooled 1264 series, bootstrap over series. Thresholds: the paper's event (above the last value seen at the earliest
+origin), and $x_{\mathrm{last}}+\bar c+z\,s_c$ with $\bar c$, $s_c$ the mean and standard deviation of the
+context's 8-step changes, $z\in\{-0.67,0,+0.67\}$. $\NEM_c$: predictive mean as the mean of the nine quantiles,
+variance $[(q_{0.9}-q_{0.1})/2.563]^2$, in units of each series' scale. Last column: $\NEM$ without the 5\% of
+series with the largest contributions. Code: \texttt{tsfm/robustness.py}.
+
+\begin{table}[h]
+\centering\small
+\caption{TSFM excess movement under other events and a continuous version.}
+\label{tab:tsfmrob}
+\begin{tabular}{lcccccc}
+\toprule
+ & last value & $z=-0.67$ & $z=0$ & $z=+0.67$ & $\NEM_c$ & without top 5\% \\
+\midrule
+Chronos-Bolt & $+0.28$ & $+0.14$ [$-0.04$, $+0.37$] & $+0.29$ & $+0.19$ & $+1.06$ [$+0.48$, $+1.95$] & $-0.09$ \\
+Chronos-2 & $+0.36$ & $+0.18$ [$+0.00$, $+0.37$] & $+0.36$ & $+0.38$ & $+1.05$ [$+0.39$, $+1.96$] & $-0.05$ \\
+TiRex & $+0.41$ & $+0.08$ [$-0.07$, $+0.26$] & $+0.24$ & $+0.19$ & $+0.03$ [$-0.25$, $+0.48$] & $+0.04$ \\
+TimesFM-2.5 & $+0.42$ & $+0.10$ [$-0.05$, $+0.28$] & $+0.54$ & $+0.39$ & $+0.29$ [$-0.03$, $+0.74$] & $-0.08$ \\
+Moirai-2 & $+0.79$ & $+0.28$ [$+0.07$, $+0.54$] & $+0.73$ & $+0.47$ & $+0.53$ [$+0.17$, $+0.95$] & $+0.24$ \\
+\midrule
+AutoETS & $+0.00$ & $-0.27$ [$-0.37$, $-0.15$] & $-0.00$ & $-0.04$ & $-0.06$ [$-0.27$, $+0.21$] & $-0.30$ \\
+Random walk & $+0.23$ & $+0.06$ [$-0.03$, $+0.15$] & $+0.34$ & $+0.37$ & $-0.36$ [$-0.54$, $-0.11$] & $-0.01$ \\
 \bottomrule
 \end{tabular}
 \end{table}

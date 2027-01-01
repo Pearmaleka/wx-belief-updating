@@ -1,0 +1,539 @@
+{
+ "n": 1264,
+ "n_capped": 0,
+ "n_nested": 1264,
+ "models": {
+  "chronos-bolt-small": {
+   "nem last value": [
+    0.276,
+    [
+     0.127,
+     0.436
+    ]
+   ],
+   "extreme share last value": 0.306,
+   "nem centre-0.67sd": [
+    0.144,
+    [
+     -0.037,
+     0.374
+    ]
+   ],
+   "extreme share centre-0.67sd": 0.613,
+   "nem centre": [
+    0.288,
+    [
+     0.147,
+     0.47
+    ]
+   ],
+   "extreme share centre": 0.341,
+   "nem centre+0.67sd": [
+    0.189,
+    [
+     0.021,
+     0.4
+    ]
+   ],
+   "extreme share centre+0.67sd": 0.525,
+   "nem last value, capped": [
+    NaN,
+    [
+     NaN,
+     NaN
+    ]
+   ],
+   "nem last value, nested": [
+    0.276,
+    [
+     0.15,
+     0.434
+    ]
+   ],
+   "nem_c": [
+    1.059,
+    [
+     0.479,
+     1.954
+    ]
+   ],
+   "top5 share of sum X": 1.329,
+   "top5 nem without them": -0.091,
+   "top5 freq": {
+    "H": 34,
+    "M": 12,
+    "Q-DEC": 11,
+    "W-SUN": 4,
+    "D": 2
+   },
+   "top5 configs": {
+    "m4_quarterly/Q": 11,
+    "kdd_cup_2018/H": 10,
+    "bitbrains_fast_storage/H": 10,
+    "m4_monthly/M": 7,
+    "bizitobs_l2c/H": 6,
+    "jena_weather/H": 6
+   },
+   "top5 capped share": 0.0,
+   "top5 median |p_old - 0.5| at earliest": 0.221,
+   "all median |p_old - 0.5| at earliest": 0.283
+  },
+  "chronos-2": {
+   "nem last value": [
+    0.364,
+    [
+     0.216,
+     0.536
+    ]
+   ],
+   "extreme share last value": 0.356,
+   "nem centre-0.67sd": [
+    0.178,
+    [
+     0.001,
+     0.37
+    ]
+   ],
+   "extreme share centre-0.67sd": 0.647,
+   "nem centre": [
+    0.363,
+    [
+     0.213,
+     0.533
+    ]
+   ],
+   "extreme share centre": 0.407,
+   "nem centre+0.67sd": [
+    0.377,
+    [
+     0.176,
+     0.614
+    ]
+   ],
+   "extreme share centre+0.67sd": 0.568,
+   "nem last value, capped": [
+    NaN,
+    [
+     NaN,
+     NaN
+    ]
+   ],
+   "nem last value, nested": [
+    0.364,
+    [
+     0.217,
+     0.543
+    ]
+   ],
+   "nem_c": [
+    1.046,
+    [
+     0.394,
+     1.958
+    ]
+   ],
+   "top5 share of sum X": 1.124,
+   "top5 nem without them": -0.045,
+   "top5 freq": {
+    "H": 32,
+    "M": 16,
+    "Q-DEC": 9,
+    "W-SUN": 5,
+    "D": 1
+   },
+   "top5 configs": {
+    "jena_weather/H": 13,
+    "car_parts/M": 10,
+    "m4_quarterly/Q": 9,
+    "bizitobs_l2c/H": 8,
+    "kdd_cup_2018/H": 6,
+    "m4_monthly/M": 6
+   },
+   "top5 capped share": 0.0,
+   "top5 median |p_old - 0.5| at earliest": 0.241,
+   "all median |p_old - 0.5| at earliest": 0.29
+  },
+  "tirex": {
+   "nem last value": [
+    0.411,
+    [
+     0.267,
+     0.582
+    ]
+   ],
+   "extreme share last value": 0.345,
+   "nem centre-0.67sd": [
+    0.076,
+    [
+     -0.074,
+     0.262
+    ]
+   ],
+   "extreme share centre-0.67sd": 0.632,
+   "nem centre": [
+    0.244,
+    [
+     0.118,
+     0.372
+    ]
+   ],
+   "extreme share centre": 0.392,
+   "nem centre+0.67sd": [
+    0.187,
+    [
+     0.033,
+     0.373
+    ]
+   ],
+   "extreme share centre+0.67sd": 0.536,
+   "nem last value, capped": [
+    NaN,
+    [
+     NaN,
+     NaN
+    ]
+   ],
+   "nem last value, nested": [
+    0.411,
+    [
+     0.273,
+     0.57
+    ]
+   ],
+   "nem_c": [
+    0.031,
+    [
+     -0.252,
+     0.475
+    ]
+   ],
+   "top5 share of sum X": 0.903,
+   "top5 nem without them": 0.04,
+   "top5 freq": {
+    "H": 27,
+    "M": 26,
+    "Q-DEC": 5,
+    "W-SUN": 3,
+    "D": 2
+   },
+   "top5 configs": {
+    "car_parts/M": 22,
+    "bitbrains_fast_storage/H": 8,
+    "jena_weather/H": 7,
+    "bizitobs_l2c/H": 5,
+    "m4_quarterly/Q": 5,
+    "kdd_cup_2018/H": 4
+   },
+   "top5 capped share": 0.0,
+   "top5 median |p_old - 0.5| at earliest": 0.209,
+   "all median |p_old - 0.5| at earliest": 0.281
+  },
+  "timesfm-2.5": {
+   "nem last value": [
+    0.417,
+    [
+     0.246,
+     0.63
+    ]
+   ],
+   "extreme share last value": 0.315,
+   "nem centre-0.67sd": [
+    0.103,
+    [
+     -0.05,
+     0.278
+    ]
+   ],
+   "extreme share centre-0.67sd": 0.616,
+   "nem centre": [
+    0.538,
+    [
+     0.357,
+     0.768
+    ]
+   ],
+   "extreme share centre": 0.366,
+   "nem centre+0.67sd": [
+    0.392,
+    [
+     0.163,
+     0.646
+    ]
+   ],
+   "extreme share centre+0.67sd": 0.562,
+   "nem last value, capped": [
+    NaN,
+    [
+     NaN,
+     NaN
+    ]
+   ],
+   "nem last value, nested": [
+    0.417,
+    [
+     0.232,
+     0.623
+    ]
+   ],
+   "nem_c": [
+    0.285,
+    [
+     -0.031,
+     0.741
+    ]
+   ],
+   "top5 share of sum X": 1.183,
+   "top5 nem without them": -0.078,
+   "top5 freq": {
+    "H": 41,
+    "Q-DEC": 8,
+    "M": 5,
+    "D": 5,
+    "W-SUN": 4
+   },
+   "top5 configs": {
+    "jena_weather/H": 14,
+    "bizitobs_l2c/H": 8,
+    "m4_quarterly/Q": 8,
+    "kdd_cup_2018/H": 7,
+    "solar/H": 5,
+    "m4_monthly/M": 5
+   },
+   "top5 capped share": 0.0,
+   "top5 median |p_old - 0.5| at earliest": 0.194,
+   "all median |p_old - 0.5| at earliest": 0.316
+  },
+  "moirai-2": {
+   "nem last value": [
+    0.79,
+    [
+     0.588,
+     1.059
+    ]
+   ],
+   "extreme share last value": 0.372,
+   "nem centre-0.67sd": [
+    0.284,
+    [
+     0.071,
+     0.544
+    ]
+   ],
+   "extreme share centre-0.67sd": 0.652,
+   "nem centre": [
+    0.728,
+    [
+     0.522,
+     0.996
+    ]
+   ],
+   "extreme share centre": 0.4,
+   "nem centre+0.67sd": [
+    0.467,
+    [
+     0.24,
+     0.732
+    ]
+   ],
+   "extreme share centre+0.67sd": 0.564,
+   "nem last value, capped": [
+    NaN,
+    [
+     NaN,
+     NaN
+    ]
+   ],
+   "nem last value, nested": [
+    0.79,
+    [
+     0.593,
+     1.058
+    ]
+   ],
+   "nem_c": [
+    0.528,
+    [
+     0.174,
+     0.945
+    ]
+   ],
+   "top5 share of sum X": 0.691,
+   "top5 nem without them": 0.236,
+   "top5 freq": {
+    "H": 40,
+    "M": 10,
+    "W-SUN": 6,
+    "D": 4,
+    "Q-DEC": 3
+   },
+   "top5 configs": {
+    "jena_weather/H": 13,
+    "bizitobs_l2c/H": 12,
+    "bitbrains_fast_storage/H": 9,
+    "car_parts/M": 7,
+    "m4_weekly/W": 6,
+    "kdd_cup_2018/H": 4
+   },
+   "top5 capped share": 0.0,
+   "top5 median |p_old - 0.5| at earliest": 0.29,
+   "all median |p_old - 0.5| at earliest": 0.32
+  },
+  "auto-ets": {
+   "nem last value": [
+    0.004,
+    [
+     -0.1,
+     0.133
+    ]
+   ],
+   "extreme share last value": 0.182,
+   "nem centre-0.67sd": [
+    -0.271,
+    [
+     -0.367,
+     -0.151
+    ]
+   ],
+   "extreme share centre-0.67sd": 0.341,
+   "nem centre": [
+    -0.002,
+    [
+     -0.101,
+     0.112
+    ]
+   ],
+   "extreme share centre": 0.186,
+   "nem centre+0.67sd": [
+    -0.042,
+    [
+     -0.155,
+     0.081
+    ]
+   ],
+   "extreme share centre+0.67sd": 0.321,
+   "nem last value, capped": [
+    NaN,
+    [
+     NaN,
+     NaN
+    ]
+   ],
+   "nem last value, nested": [
+    0.004,
+    [
+     -0.102,
+     0.137
+    ]
+   ],
+   "nem_c": [
+    -0.056,
+    [
+     -0.272,
+     0.211
+    ]
+   ],
+   "top5 share of sum X": 78.877,
+   "top5 nem without them": -0.302,
+   "top5 freq": {
+    "H": 33,
+    "M": 16,
+    "W-SUN": 7,
+    "Q-DEC": 6,
+    "D": 1
+   },
+   "top5 configs": {
+    "m4_weekly/W": 7,
+    "m4_monthly/M": 7,
+    "jena_weather/H": 7,
+    "m4_quarterly/Q": 6,
+    "car_parts/M": 5,
+    "bizitobs_l2c/H": 5
+   },
+   "top5 capped share": 0.0,
+   "top5 median |p_old - 0.5| at earliest": 0.179,
+   "all median |p_old - 0.5| at earliest": 0.067
+  },
+  "random-walk": {
+   "nem last value": [
+    0.231,
+    [
+     0.146,
+     0.32
+    ]
+   ],
+   "extreme share last value": 0.115,
+   "nem centre-0.67sd": [
+    0.059,
+    [
+     -0.026,
+     0.151
+    ]
+   ],
+   "extreme share centre-0.67sd": 0.188,
+   "nem centre": [
+    0.34,
+    [
+     0.25,
+     0.442
+    ]
+   ],
+   "extreme share centre": 0.126,
+   "nem centre+0.67sd": [
+    0.366,
+    [
+     0.239,
+     0.496
+    ]
+   ],
+   "extreme share centre+0.67sd": 0.223,
+   "nem last value, capped": [
+    NaN,
+    [
+     NaN,
+     NaN
+    ]
+   ],
+   "nem last value, nested": [
+    0.231,
+    [
+     0.15,
+     0.322
+    ]
+   ],
+   "nem_c": [
+    -0.355,
+    [
+     -0.537,
+     -0.113
+    ]
+   ],
+   "top5 share of sum X": 1.036,
+   "top5 nem without them": -0.009,
+   "top5 freq": {
+    "M": 26,
+    "H": 14,
+    "D": 11,
+    "Q-DEC": 7,
+    "W-SUN": 5
+   },
+   "top5 configs": {
+    "car_parts/M": 16,
+    "m4_quarterly/Q": 7,
+    "restaurant/D": 7,
+    "hospital/M": 7,
+    "bitbrains_fast_storage/H": 6,
+    "m4_weekly/W": 5
+   },
+   "top5 capped share": 0.0,
+   "top5 median |p_old - 0.5| at earliest": 0.0,
+   "all median |p_old - 0.5| at earliest": 0.0
+  }
+ },
+ "freq_all": {
+  "H": 618,
+  "D": 246,
+  "M": 240,
+  "W-SUN": 80,
+  "Q-DEC": 80
+ }
+}
