@@ -361,7 +361,7 @@ at 1.4$^\circ$, against $-0.06$ and $-0.05$ at 2.8$^\circ$. Calibration drift ad
 1.4$^\circ$ model's winter stickiness ($F_{\mathrm{cal}}=0.94$ and $0.87$; $0.94$ and $0.92$ for WeatherBench2's
 forecasts of the same days) and is absent at 2.8$^\circ$ ($1.04$ and $1.00$). In the sticky checkpoint every arm
 acts on the revisions alone: $\kappa=1.5$ lowers $\bar\beta$ by $0.19$ and $0.17$, the placebo by half as much, and
-no arm moves $F_{\mathrm{cal}}$ by more than $0.014$. The jumpy checkpoint's revisions over-react on T850 at every
+no arm moves $F_{\mathrm{cal}}$ by more than $0.012$. The jumpy checkpoint's revisions over-react on T850 at every
 weight tried ($\bar\beta$ from $-0.05$ at $\kappa=0.75$ to $-0.19$ at $1.5$). On Z500 damping does remove the
 over-reaction ($\bar\beta=0.00$ at $\kappa=0.75$), but only by breaking the calibration. Any departure from
 $\kappa=1$ raises $F_{\mathrm{cal}}$, by $0.13$ at $\kappa=0.75$, $0.62$ at $0.5$, $0.66$ at $1.5$ and $0.86$ for
@@ -432,13 +432,44 @@ result as robust in sign against AutoETS and sample-dependent in size.
 
 \section{What the violations cost}\label{sec:cost}
 
-The best one-step correction, fitted on the first half-year, lowers the out-of-sample Brier score by 0.19\%
-(NeuralGCM, T850), 0.24\% (NeuralGCM, Z500) and 0.29\% (FGN), and does nothing for IFS ENS or GenCast; for TSFMs,
-per-step corrections across heterogeneous series do not beat the raw forecasts out of sample. In a stylized
-decision where a user may commit to protection at any lead from 15 to 1 days, at a cost that rises as the event
-approaches, with thresholds optimized per system, correcting the dynamic violation changes the value score by at
-most 0.005. The violations are real and consistent but cheap for these uses. We see them as a diagnostic of how
-learned forecasters update, not as a free source of skill.
+\paragraph{Forecast correction.} The one-step correction $p^*=p+\lambda d$, with $\lambda$ fitted per lead on the
+first half-year, lowers the out-of-sample Brier score by 0.19\% for NeuralGCM on T850, 0.24\% on Z500 and 0.29\%
+for FGN, and does nothing for IFS ENS or GenCast. Section~\ref{sec:test} predicts this size: the gain is
+$\beta^2M$, a few per cent of the squared revisions, which are themselves small next to the Brier score. For
+TSFMs, corrections fitted across heterogeneous series do not beat the raw forecasts out of sample.
+
+\begin{table}[t]
+\centering\small
+\caption{Act-now-or-wait decision on T850 events, 2020: value on July to December, and its change from per-lead
+recalibration and from adding the dynamic correction, as ranges over nine cost settings.}
+\label{tab:decision}
+\begin{tabular}{lccc}
+\toprule
+ & value, raw & recalibration & $+$ dynamic correction \\
+\midrule
+IFS ENS & 0.16--0.79 & $-0.008$ to $+0.018$ & $-0.002$ to $+0.002$ \\
+GenCast & 0.27--0.85 & $-0.008$ to $+0.009$ & $+0.001$ to $+0.006$ \\
+NeuralGCM ENS & 0.25--0.84 & $-0.013$ to $+0.000$ & $-0.002$ to $+0.003$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{A decision.} A user may commit to protection against a T850 event at any lead $L$ from 15 to 1 days,
+at cost $c_L=c_0[1+g(15-L)/14]$, so that waiting for better forecasts costs more when $g>0$; an event that finds
+the user unprotected costs 1. The user acts at the first lead at which $p_L\ge\theta_L$, with $\theta_L$ linear in
+the lead; its two parameters are fitted on January to June and the cost is scored on July to December. Value is
+$(C_{\mathrm{clim}}-C)/(C_{\mathrm{clim}}-C_{\mathrm{perfect}})$, where $C_{\mathrm{clim}}$ is the better of
+always and never acting at 15 days and $C_{\mathrm{perfect}}$ acts at 15 days exactly when the event will occur.
+Over $c_0\in\{0.05,0.1,0.2\}$ and $g\in\{0,1,3\}$ (Table~\ref{tab:decision}), recalibration changes value by
+$-0.013$ to $+0.018$, and the dynamic correction adds $-0.002$ to $+0.006$, at most $+0.003$ for the stickiest
+system. The ranking of the systems is the same in every setting, and NeuralGCM ENS, the furthest from rational,
+is second in value throughout, ahead of the near-rational IFS ENS.
+
+\paragraph{What this means.} The violations are real and consistent but cheap for these uses, and the test does
+not measure value: it measures how a forecaster updates, which accuracy and value metrics average away. Its use
+is diagnostic. The split of Section~\ref{sec:test} says which repair applies: the calibration part by per-lead
+spread recalibration, the revision part only by changing how the model responds to new information, which the
+experiment of Section~\ref{sec:kappa} shows is not a free parameter.
 
 \section{Related work}
 
@@ -478,7 +509,8 @@ start from different analyses; the initialization experiment covers one season, 
 the martingale property assumes a growing information set. Cycled data assimilation keeps the sets nested even
 though a 4D-Var window reaches a few hours past the nominal time, because each analysis carries all earlier
 observations through its background, and our TSFM contexts start at a fixed point and only gain observations. And
-the test detects violations without saying how to fix them, while the obvious fixes are worth little.
+the test says where a violation sits, in calibration or in the revisions, but not how to change the way a
+model updates, and the obvious fixes are worth little.
 
 \paragraph{Reproducibility.} Code, pre-registrations with their commit dates, the deviation log, results and
 figures are in the supplementary material and will be released with the paper. Extraction reads the public
