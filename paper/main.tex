@@ -354,7 +354,7 @@ follows the direction of the news, similar across checkpoints, and a part that f
 to the start, much larger in the jumpy checkpoint. With three or four values of $\kappa$ this split is
 descriptive.
 
-\paragraph{Where the response goes.} The exact split (\ref{eq:split}) shows the mechanism (events; numbers in
+\paragraph{Where the response goes.} The exact split (\ref{eq:split}) shows the mechanism (Figure~\ref{fig:kappa}; events; numbers in
 \texttt{results/decompose\_kappa\_runs.txt}). At $\kappa=1$ both checkpoints violate mainly through their
 revisions, with opposite signs: $\bar\beta=+0.12$ [$+0.10$, $+0.15$] on T850 and $+0.07$ [$+0.04$, $+0.11$] on Z500
 at 1.4$^\circ$, against $-0.06$ and $-0.05$ at 2.8$^\circ$. Calibration drift adds a quarter to a half of the
@@ -370,6 +370,18 @@ exceeds what it claims by 58--80\% in the last three arms, against 4\% at $\kapp
 this checkpoint rational. On T850 our runs and WeatherBench2 agree on both parts; on Z500 the totals agree but
 WeatherBench2 has $F_{\mathrm{cal}}$ higher by $0.04$ and $\bar\beta$ by $0.05$, as the extra short-range error of
 the GPU runs would suggest.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.5\linewidth]{kappa_mechanism.png}
+\caption{The initialization experiment split by (\ref{eq:split}). The sticky 1.4$^\circ$ checkpoint responds to
+the weight on the increment through its error slope $\bar\beta$ (c, d), with its calibration unchanged (e, f);
+the jumpy 2.8$^\circ$ checkpoint's revisions over-react at every weight on T850 (c), and its Z500 calibration
+breaks when the start is moved in either direction (f). Binary events, 82 valid days, 16 members per arm; bars
+are 95\% block-bootstrap intervals (14-day blocks). Open markers, set to the right of $\kappa=1.5$: the placebo
+of the size of $\kappa=1.5$. Dashed: the values of a rational forecaster.}
+\label{fig:kappa}
+\end{figure}
 
 \paragraph{What this says about stickiness.} The experiment supports half of the hypothesis that NeuralGCM ENS
 responds too weakly to new information: excess movement follows the weight on the increment as predicted, and
