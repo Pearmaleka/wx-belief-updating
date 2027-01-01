@@ -222,7 +222,12 @@ def main():
                     help="dinosaur's longitude Fourier transforms (auto: cuFFT on GPU); for numerics checks")
     ap.add_argument("--matmul-precision", choices=["default", "highest"], default="default",
                     help="JAX's default float32 matmul precision (default: TF32 on recent GPUs); for numerics checks")
+    ap.add_argument("--no-background", action="store_true",
+                    help="kappa = 1 alone: start from the analysis itself and skip the background forecasts (equal up "
+                         "to rounding; saves a third of the work on CPU)")
     a = ap.parse_args()
+    if a.no_background and (a.kappas != [1.0] or a.placebo):
+        raise SystemExit("--no-background needs --kappas 1 and no placebo arm")
     numerics = f"{a.fourier},{a.matmul_precision}"
     set_numerics(a.fourier, a.matmul_precision)
     if a.bench:
@@ -283,6 +288,8 @@ def main():
                "--kappas", *[f"{k:g}" for k in a.kappas]]
         if a.placebo:
             cmd += ["--placebo", *[f"{k:g}" for k in a.placebo], "--placebo-shift", str(a.placebo_shift)]
+        if a.no_background:
+            cmd += ["--no-background"]
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, cwd=Path(__file__).resolve().parents[1])
             print("follow-on job:", (r.stdout or r.stderr).strip(), flush=True)
@@ -309,7 +316,7 @@ def main():
         inputs = model.inputs_from_xarray(ds.isel(time=0))
         forc = model.forcings_from_xarray(ds.isel(time=0))
         all_forc = model.forcings_from_xarray(ds.head(time=1))
-        bg = background(model, prev)
+        bg = {} if a.no_background else background(model, prev)  # empty: every arm starts from the analysis
         inc_other = None
         if other is not None:
             try:
@@ -336,6 +343,7 @@ def main():
                 d.mkdir(parents=True, exist_ok=True)
                 np.savez_compressed(d / f"{_tag(t)}.npz", x=x, init=str(t), kappa=k, model=a.model, placebo=placebo,
                                     placebo_shift_days=a.placebo_shift if placebo else 0, numerics=numerics,
+                                    backend=jax.default_backend(), background=not a.no_background,
                                     vars=np.array([f"{v}{lev}" for v, lev in SAVE]))
             except Exception:
                 if not placebo:

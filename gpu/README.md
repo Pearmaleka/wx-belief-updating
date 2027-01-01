@@ -77,11 +77,21 @@ python experiments/wb2_gap.py --runs ~/ngcm_kappa/1 --var temperature850 --lead-
 ```
 
 Numerics check. Recomputed on CPU for two inits, lead 0 of our pipeline matches WB2's (ensemble means within
-0.0001 in standardized MSE), and NeuralGCM 1.1.0 and 1.2.2 give the same members to 0.02 m once JAX's old
-random-number layout is used (`JAX_THREEFRY_PARTITIONABLE=false`). So the day-1 gap appears during the forecast. On
-GPU, dinosaur 1.5 does the longitude Fourier transforms with cuFFT (`RealSphericalHarmonicsWithZeroImag`, a matmul
-on CPU) and JAX multiplies float32 matrices in TF32 by default. Short runs with either switched off, in folders of
-their own, compared with WB2 on the same inits:
+0.0001 in standardized MSE), NeuralGCM 1.1.0 and 1.2.2 give the same members to 0.02 m once JAX's old
+random-number layout is used (`JAX_THREEFRY_PARTITIONABLE=false`), and dinosaur's FFT and matmul Fourier paths agree
+to 0.02 m. So the day-1 gap appears during the forecast. On GPU, dinosaur 1.5 does the longitude Fourier transforms
+with cuFFT (`RealSphericalHarmonicsWithZeroImag`, a matmul on CPU) and JAX multiplies float32 matrices in TF32 by
+default. The cleanest test is the same forecast on CPU (the cloud workspace's 7 GB is too little for one day), in
+a CPU batch job:
+
+```bash
+sbatch --export=ALL,KAPPA_OUT=$HOME/ngcm_numerics/cpu gpu/slurm_cpu_check.sh \
+    --start 2020-01-11 --end 2020-01-12 --members 4 --days 1 --batch 1 --kappas 1 --no-background --no-chain
+python experiments/wb2_gap.py --runs ~/ngcm_numerics/cpu/1 --var geopotential500 --lead-days 1 \
+    --start 2020-01-11 --end 2020-01-12    # then the GPU run on the same inits: --runs ~/ngcm_kappa/1
+```
+
+Short GPU runs with either GPU setting switched off, in folders of their own, compared with WB2 on the same inits:
 
 ```bash
 for v in "--fourier matmul" "--matmul-precision highest"; do
