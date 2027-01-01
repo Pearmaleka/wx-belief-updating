@@ -99,3 +99,24 @@ def test_to_streams_alignment():
     s = stats.to_streams(a, n_lead)
     assert s.shape[0] == n_init + 2 - 2 * n_lead
     assert np.all(s[:, :, 0] == s[:, :1, 0])  # every lead points at the same valid time
+
+
+def test_decomposition_is_exact_and_separates_the_parts():
+    """1 + NEM = F_cal / (1 + 2 beta_bar) holds exactly; spread error loads on F_cal, overshooting on beta_bar."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments"))
+    from decompose import parts
+
+    w = np.ones(8)
+    res = {}
+    for name, kw in dict(rational={}, spread=dict(spread=0.8), overshoot=dict(kappa=0.5)).items():
+        s = simulate(seed=3, **kw)
+        tb = stats.binary_terms(s["a"], s["b"], s["o"], w)
+        tc = stats.continuous_terms(s["mA"], s["mB"], s["s2A"], s["s2B"], s["y"], w)
+        for kind, t in (("binary", tb), ("cont", tc)):
+            p = parts(t)
+            assert abs(p["identity_gap"]) < 1e-9
+            assert abs((1 + p["nem"]) - p["f_cal"] * p["f_upd"]) < 1e-9
+            res[name, kind] = p
+    assert abs(res["rational", "cont"]["f_cal"] - 1) < 0.05 and abs(res["rational", "cont"]["beta_bar"]) < 0.02
+    assert res["spread", "cont"]["f_cal"] > 1.4 and abs(res["spread", "cont"]["beta_bar"]) < 0.02
+    assert res["overshoot", "cont"]["beta_bar"] < -0.1

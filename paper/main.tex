@@ -31,7 +31,9 @@ On WeatherBench2, the physics-based IFS ensemble stays within $\pm0.08$ of ratio
 five years in raw terms, partly because short-range over-reaction and medium-range stickiness cancel. FGN and GenCast move 5--15\% more than the information justifies, and NeuralGCM ENS moves about 22\%
 less in all four of its variables. On 1264 GIFT-Eval series, five time-series foundation models move 28--79\% too
 much, while AutoETS is within 10\% of rational; a pre-registered replication on a held-out half confirms the sign but
-not always the gap to AutoETS. Forecast errors confirm the direction for most systems. For
+not always the gap to AutoETS. Forecast errors confirm the direction for most systems, and an exact identity splits the statistic into
+calibration drift across leads and error-predictable revisions: except in FGN, the violations sit in the
+revisions. For
 NeuralGCM, FGN and, on T850, IFS ENS the violation survives per-lead recalibration of bias, amplitude, spread and event
 probabilities, so standard verification cannot see it. Re-running two public NeuralGCM checkpoints from rescaled
 analysis increments shows that the statistic follows the weight on new information, mostly through the direction
@@ -60,9 +62,10 @@ and needs observations only at the very end.
 (i) A rational-updating test for ensemble and quantile forecasts, binary and continuous, with split-half
 estimators that are unbiased for any ensemble size; the naive estimate is dominated by sampling noise
 (Section~\ref{sec:test}).
-(ii) A decomposition of violations into static miscalibration, which per-lead verification sees, and dynamic
-inconsistency between runs, which it does not; under calibrated spread the truth-free statistic and the
-error-on-revision slope of \citet{coibion2015information} are linked by $\NEM=-2\beta/(1+2\beta)$.
+(ii) An exact identity, $1+\NEM=F_{\mathrm{cal}}/(1+2\bar\beta)$, that splits the truth-free statistic into
+calibration drift across leads and the error-on-revision slope of \citet{coibion2015information}, and holds for
+the split-half estimators too; with per-lead recalibration it separates static miscalibration, which per-lead
+verification sees, from dynamic inconsistency between runs, which it does not.
 (iii) Weather ensembles: in raw terms IFS ENS is close to rational in all 7 variable-years and in each of 5 years;
 GenCast and FGN over-react; NeuralGCM ENS is sticky; the NeuralGCM and FGN violations survive recalibration, and
 so does a medium-range stickiness of IFS ENS on T850
@@ -122,8 +125,23 @@ Both are visible to per-lead verification. To isolate the rest, we fit per-lead 
 each year---bias, amplitude (Mincer--Zarnowitz slope), spread, and a linear recalibration of event
 probabilities, $p'=q_k+r_kp$ with $q_k,r_k$ from the least-squares regression of outcomes on the split-half
 probability at lead $k$---and rerun the test on the second half. We do not clip $p'$ to $[0,1]$: identity (1) is
-algebraic and holds for any real $p$. What remains is dynamic. With calibrated spread,
-$\mathrm{MSE}_k-\mathrm{MSE}_{k+1}=E[d^2](1+2\beta)$, so $\NEM_c=-2\beta/(1+2\beta)$.
+algebraic and holds for any real $p$. What remains is dynamic.
+
+\paragraph{An exact split.} Without fitting anything, the statistic splits into two parts. Over the steps of a
+stream, the realized gain in score equals the movement plus twice the revision--error product,
+$\sum(\mathrm{BS}_{\mathrm{old}}-\mathrm{BS}_{\mathrm{new}})=\sum M+2\sum C$, term by term and for the split-half
+sums too. Hence
+\begin{equation}\label{eq:split}
+1+\NEM=\frac{F_{\mathrm{cal}}}{1+2\bar\beta},\qquad
+F_{\mathrm{cal}}=\frac{\mathrm{BS}_{\mathrm{long}}-\mathrm{BS}_{\mathrm{short}}}{U_{\mathrm{long}}-U_{\mathrm{short}}},
+\qquad\bar\beta=\frac{\sum C}{\sum M},
+\end{equation}
+with BS the realized and $U$ the claimed score ($u(p)$ for events, $v$ for the continuous version) at the longest
+and the shortest lead. $F_{\mathrm{cal}}$ asks whether skill improves from the longest to the shortest lead as
+much as the forecaster's own uncertainty says it does; it is 1 for a forecaster calibrated at both ends.
+$\bar\beta$, the movement-weighted error slope, is 0 when revisions are orthogonal to later errors; it takes up
+amplitude errors ($\gamma\neq1$) as well as dynamic ones, which the recalibration above separates. With
+$F_{\mathrm{cal}}=1$, $\NEM=-2\bar\beta/(1+2\bar\beta)$.
 
 \paragraph{Cost.} The one-step correction $p^*=p+\lambda d$ has Brier score $\mathrm{BS}-2\lambda C+\lambda^2M$
 with $C=E[(o-p)d]$ and $M=E[d^2]$, minimized at $\lambda=\beta$ with gain $\beta^2M$. Because $M$ is small next to
@@ -225,6 +243,14 @@ half gives (T850, means / events): NeuralGCM $-0.18$ / $-0.17$, FGN $+0.15$ / $+
 (the latter not significant), IFS ENS $-0.10$ / $-0.16$ (Figure~\ref{fig:static}). GenCast's jumpiness is mostly
 static---its variance is 14--17\% too small at 1--6 days---while NeuralGCM's and FGN's are dynamic. IFS's
 near-zero raw value hides two opposite errors: short-range over-confidence and medium-range stickiness.
+
+The exact split (\ref{eq:split}) locates the pooled violations. Over 2020 $F_{\mathrm{cal}}$ of events is within
+0.04 of 1 for IFS ENS, GenCast and NeuralGCM ENS on T850 and Z500, so their excess movement comes from revisions
+that predict later errors: $\bar\beta=+0.145$ [$+0.136$, $+0.154$] and $+0.144$ for NeuralGCM, $-0.035$ and
+$-0.019$ for GenCast. FGN (T850, 2022) is the exception. Its $F_{\mathrm{cal}}$ is $0.92$ [$0.91$, $0.93$]: its
+claimed uncertainty falls faster than its skill improves, being 71\% over-confident at one day against 5\% at 15
+days, and this hides part of an over-reaction ($\bar\beta=-0.098$) that alone would give $\NEM=+0.24$ rather than
+$+0.15$. Code: \texttt{experiments/decompose.py}.
 
 \begin{figure}[t]
 \centering
