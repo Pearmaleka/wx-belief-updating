@@ -13,9 +13,9 @@
 \graphicspath{{../results/figures/}}
 \newcommand{\NEM}{\mathrm{NEM}}
 
-\title{Sticky and jumpy: learned forecasters fail\\a rational-updating test}
+\title{Sticky and jumpy: a rational-updating test\\for learned forecasters}
 \author{Le Nam Khanh\\The Hong Kong Polytechnic University}
-\date{Draft, 24 December 2026}
+\date{Draft, 1 January 2027}
 
 \begin{document}
 \maketitle
@@ -33,8 +33,12 @@ less in all four of its variables. On 1264 GIFT-Eval series, five time-series fo
 much, while AutoETS is within 10\% of rational; a pre-registered replication on a held-out half confirms the sign but
 not always the gap to AutoETS. Forecast errors confirm the direction for most systems. For
 NeuralGCM, FGN and, on T850, IFS ENS the violation survives per-lead recalibration of bias, amplitude, spread and event
-probabilities, so standard verification cannot see it. The violations are sharp statistically but small in
-Brier terms; we report that, and a null decision analysis, alongside the main findings.
+probabilities, so standard verification cannot see it. Re-running two public NeuralGCM checkpoints from rescaled
+analysis increments shows that the statistic follows the weight on new information, mostly through the direction
+of the news rather than the size of the change, but no weight removes the violation for free: the sticky
+checkpoint becomes rational only by losing accuracy, and its coarser, jumpy sibling stays jumpy for any weight.
+The violations are sharp statistically but small in Brier terms; we report that, and a null decision analysis,
+alongside the main findings.
 \end{abstract}
 
 \section{Introduction}
@@ -65,7 +69,10 @@ so does a medium-range stickiness of IFS ENS on T850
 (Section~\ref{sec:weather}).
 (iv) Time-series foundation models: all five over-react, while a classical state-space model on the same series
 is close to rational at similar accuracy; the effect is weaker and sample-dependent (Section~\ref{sec:tsfm}).
-(v) Both studies were pre-registered; we also report what did not work: the violations are worth little in Brier
+(v) An initialization experiment with two public NeuralGCM checkpoints, with a placebo of the same size:
+excess movement follows the weight on the analysis increment, but no weight makes either checkpoint rational at
+no cost (Section~\ref{sec:kappa}).
+(vi) Both studies were pre-registered; we also report what did not work: the violations are worth little in Brier
 score or in a stylized act-now-or-wait decision (Section~\ref{sec:cost}).
 
 \section{The test}\label{sec:test}
@@ -213,6 +220,99 @@ fail, and they do: at 9 days the error slope ranges from $-0.18$ (FuXi) to $-0.3
 Keisler and deterministic NeuralGCM, with sign-flipping revisions. Ensembling should remove this. GenCast and FGN
 keep some of it; NeuralGCM ENS overshoots into stickiness although its deterministic sibling is jumpy.
 
+\section{An initialization experiment}\label{sec:kappa}
+
+% TODO(2027-01-01): placebo rows for 1.4 deg are the 49-day interim; replace with the 82-day run
+% (results/kappa_all_<var>.json on the cluster). The short-lead MSE gap to WB2 is not explained yet.
+
+If NeuralGCM ENS is sticky because its forecasts respond too weakly to what is new in each initial state,
+amplifying the new part should remove the stickiness, and should also help accuracy. We test this with the public
+stochastic 1.4$^\circ$ checkpoint \citep{kochkov2024neuralgcm}. For each 00z initialization $t$ from 1 January to
+31 March 2020 we take the model's own background $b_t$, the mean of four 12-hour forecasts from ERA5 at
+$t-12$\,h, and the ERA5 analysis $a_t$, and start a 16-member ensemble from $b_t+\kappa(a_t-b_t)$ in the model's
+input variables; $\kappa=1$ is the standard forecast. All arms of an initialization share its random seeds, so
+their differences are paired. A placebo arm starts from $a_t+\tfrac12\tilde d_t$, where $\tilde d_t$ is the
+increment of the same calendar day of 2019, rescaled per variable and level to the size of today's increment:
+the perturbation of $\kappa=1.5$ in size and structure, but with none of today's news. We repeat the design with
+a second public checkpoint, the stochastic 2.8$^\circ$ model. Forecasts run for 10 days (RTX 5090 and RTX 3080
+Ti) and are scored as in Section~\ref{sec:weather} on 82 valid days with 14-day blocks.
+
+At $\kappa=1$ our runs reproduce the stickiness of WeatherBench2's NeuralGCM ENS on the same days (difference
+$-0.005$ [$-0.045$, $+0.019$] on T850, $-0.026$ [$-0.054$, $+0.011$] on Z500). Their ensemble mean is less
+accurate at short leads, though (Z500 MSE 1.9 times WeatherBench2's at day 1, equal by day 10), which we have not
+yet traced.
+
+\begin{table}[t]
+\centering\small
+\caption{Initialization experiment: excess movement (binary events) with 95\% intervals, its change from
+$\kappa=1$, and the MSE of the ensemble mean relative to $\kappa=1$ (all leads). Placebo: a perturbation of the
+size of $\kappa=1.5$ taken from another date. 1.4$^\circ$ placebo rows: 49 valid days (interim).}
+\label{tab:kappa}
+\begin{tabular}{llccc}
+\toprule
+ & & $\NEM$ & change & MSE ratio \\
+\midrule
+1.4$^\circ$ T850 & $\kappa=1$ & $-0.249$ [$-0.264$, $-0.230$] & -- & -- \\
+ & $\kappa=1.25$ & $-0.127$ [$-0.163$, $-0.094$] & $+0.122$ [$+0.096$, $+0.145$] & 1.009 [1.003, 1.014] \\
+ & $\kappa=1.5$ & $+0.062$ [$+0.017$, $+0.099$] & $+0.310$ [$+0.279$, $+0.343$] & 1.038 [1.027, 1.048] \\
+ & placebo & $-0.103$ & $+0.131$ [$+0.109$, $+0.166$] & 1.034 [1.030, 1.040] \\
+ & $\kappa=1.5$ minus placebo & & $+0.191$ [$+0.147$, $+0.210$] & 1.007 [0.996, 1.016] \\
+\midrule
+1.4$^\circ$ Z500 & $\kappa=1$ & $-0.236$ [$-0.273$, $-0.197$] & -- & -- \\
+ & $\kappa=1.25$ & $-0.123$ [$-0.173$, $-0.084$] & $+0.114$ [$+0.094$, $+0.130$] & 1.007 [0.998, 1.016] \\
+ & $\kappa=1.5$ & $+0.085$ [$+0.030$, $+0.137$] & $+0.320$ [$+0.293$, $+0.347$] & 1.037 [1.011, 1.058] \\
+ & placebo & $-0.076$ & $+0.147$ [$+0.116$, $+0.189$] & 1.028 [1.010, 1.041] \\
+ & $\kappa=1.5$ minus placebo & & $+0.199$ [$+0.147$, $+0.233$] & 1.012 [0.987, 1.031] \\
+\midrule
+2.8$^\circ$ T850 & $\kappa=0.5$ & $+0.253$ [$+0.222$, $+0.286$] & $+0.069$ & 1.058 \\
+ & $\kappa=0.75$ & $+0.141$ [$+0.106$, $+0.174$] & $-0.044$ [$-0.057$, $-0.029$] & 1.018 \\
+ & $\kappa=1$ & $+0.185$ [$+0.152$, $+0.213$] & -- & -- \\
+ & $\kappa=1.5$ & $+0.661$ [$+0.617$, $+0.694$] & $+0.478$ & 1.030 \\
+ & placebo & $+0.421$ [$+0.400$, $+0.443$] & $+0.237$ & 1.035 \\
+ & $\kappa=1.5$ minus placebo & & $+0.241$ [$+0.214$, $+0.263$] & 0.996 [0.989, 1.002] \\
+\midrule
+2.8$^\circ$ Z500 & $\kappa=0.5$ & $+0.398$ & & 1.677 \\
+ & $\kappa=0.75$ & $+0.128$ & $+0.007$ & 1.162 \\
+ & $\kappa=1$ & $+0.123$ [$+0.082$, $+0.150$] & -- & -- \\
+ & $\kappa=1.5$ & $+0.777$ & & 1.641 \\
+ & placebo & $+0.603$ & & 1.915 \\
+ & $\kappa=1.5$ minus placebo & & $+0.176$ [$+0.096$, $+0.256$] & 0.858 [0.843, 0.874] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The sticky checkpoint.} Table~\ref{tab:kappa}. Amplifying the increment raises excess movement
+monotonically, from $-0.249$ at $\kappa=1$ to $-0.127$ at $1.25$ and $+0.062$ at $1.5$ on T850 ($-0.236$,
+$-0.123$, $+0.085$ on Z500), so a gain near 1.4 makes NeuralGCM rational by this test. It does not make it
+better. MSE rises by about 1\% at $\kappa=1.25$ and 4\% at $1.5$, at every lead on T850 (by 12\% at day 1,
+2\% at day 10) and at nine of ten on Z500. Part of the effect is generic. A perturbation of the same size from
+another date raises excess movement by $+0.13$ on T850, about as much as $\kappa=1.25$, and costs the same MSE as
+$\kappa=1.5$. The rest, $+0.19$ [$+0.15$, $+0.21$] on T850 and $+0.20$ [$+0.15$, $+0.23$] on Z500, comes from
+amplifying the direction of today's news.
+
+\paragraph{A jumpy sibling.} The 2.8$^\circ$ checkpoint, from the same model family, over-reacts at $\kappa=1$
+($+0.185$ on T850, $+0.123$ on Z500), at every lead, with error slopes near zero or negative. Amplifying its
+increment again adds excess movement beyond the placebo ($+0.24$ and $+0.18$). Damping does not make it rational:
+excess movement is U-shaped in $\kappa$, lowest near $\kappa=0.8$ on T850 ($+0.15$) and $0.9$ on Z500 ($+0.10$),
+and MSE rises on both sides of $\kappa=1$. Its jumpiness is not an over-response to the increment.
+
+\paragraph{Two parts.} Fitting $\NEM(\kappa)-\NEM(1)=\alpha(\kappa-1)+\gamma(\kappa-1)^2$ gives a similar linear
+term in both checkpoints and both variables ($\alpha=0.30$ to $0.44$), and a quadratic term four times larger in
+the jumpy checkpoint ($\gamma=0.41$ and $0.79$ at 1.4$^\circ$, $1.08$ and $1.85$ at 2.8$^\circ$). At $\kappa=1.5$
+the quadratic term, $\gamma/4$, is close to the placebo effect measured directly (0.10 and 0.20 against 0.13 and
+0.15 at 1.4$^\circ$; 0.27 and 0.46 against 0.24 and 0.48 at 2.8$^\circ$). We read the response as a part that
+follows the direction of the news, similar across checkpoints, and a part that follows the size of any change
+to the start, much larger in the jumpy checkpoint. With three or four values of $\kappa$ this split is
+descriptive.
+
+\paragraph{What this says about stickiness.} The experiment supports half of the hypothesis that NeuralGCM ENS
+responds too weakly to new information: excess movement follows the weight on the increment as predicted, and
+most of the response is specific to the news. But the value of $\kappa$ that makes the model rational loses
+accuracy at almost every lead, so the stickiness is not an under-use of the analysis that a user could correct
+at the start, and a coarser sibling is jumpy and cannot be made rational by the same knob. Whether a learned
+ensemble is sticky or jumpy is a property of the trained model's dynamics, not of the weight it gives the
+analysis. The experiment covers one season, 91 initializations and 16 members per arm.
+
 \section{Time-series foundation models}\label{sec:tsfm}
 
 \begin{table}[t]
@@ -285,19 +385,24 @@ forecasters \citep{paleka2025consistency}.
 
 \section{Discussion and limitations}
 
-Our leading hypothesis is that each learned model's response to new initial information is mis-set---too weak in
-NeuralGCM ENS, too strong in FGN and the TSFMs. The physics ensemble is no clean benchmark: its near-zero raw value combines short-range over-reaction with
-medium-range stickiness, and after recalibration its T850 events are about as sticky as NeuralGCM's ($-0.16$
-against $-0.17$). A causal test is planned: initialize NeuralGCM from $b+\kappa(a-b)$, with $b$ its
-own 12-hour background and $a$ the new analysis, and check whether $\kappa>1$ removes the stickiness (code in
-\texttt{gpu/}; weights are public). The practical message is that ``less jumpy'' is not ``better'': NeuralGCM ENS
-is the least jumpy system in naive terms and the furthest from rational, and run-to-run consistency should be
-reported relative to uncertainty reduction and corrected for ensemble size.
+We started from the hypothesis that each learned model's response to new initial information is mis-set, too
+weak in NeuralGCM ENS and too strong in FGN and the TSFMs. The initialization experiment (Section~\ref{sec:kappa})
+supports only part of it. NeuralGCM's excess movement does follow the weight on the analysis increment, mostly
+through the direction of the news rather than the size of the change; but the weight that makes it rational costs
+accuracy, and a coarser checkpoint of the same family is jumpy and stays jumpy for any weight. Whether a learned
+ensemble is sticky or jumpy is then a property of the trained model, and two checkpoints of one model can differ
+in sign, so the test has to be run per model rather than assumed from the architecture. The physics ensemble is
+no clean benchmark either: its near-zero raw value combines short-range over-reaction with medium-range
+stickiness, and after recalibration its T850 events are about as sticky as NeuralGCM's ($-0.16$ against
+$-0.17$). The practical message is that ``less jumpy'' is not ``better'': NeuralGCM ENS is the least jumpy system
+in naive terms and the furthest from rational, and run-to-run consistency should be reported relative to
+uncertainty reduction and corrected for ensemble size.
 
-Limitations: coarse fields, one year per AI weather system, a TSFM effect whose size depends on the sample; systems start from different
-analyses; the martingale property assumes a growing information set, which cycling data assimilation and long
-TSFM contexts satisfy only approximately; and the test detects violations without saying how to fix them, while
-the obvious fixes are worth little.
+Limitations: coarse fields, one year per AI weather system, a TSFM effect whose size depends on the sample; systems
+start from different analyses; the initialization experiment covers one season, two checkpoints and 16 members;
+the martingale property assumes a growing information set, which cycling data assimilation and long TSFM contexts
+satisfy only approximately; and the test detects violations without saying how to fix them, while the obvious
+fixes are worth little.
 
 \paragraph{Reproducibility.} Code, pre-registrations, deviation log, results and figures:
 \url{https://github.com/Pearmaleka/wx-belief-updating}. Extraction reads the public WeatherBench2 bucket.
