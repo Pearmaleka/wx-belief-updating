@@ -1,0 +1,130 @@
+"""Statistics of the self-generated coherence test (tsfm/PLAN-selfgen.md).
+
+    python3 tsfm/selfgen_analyze.py [TAG ...]      # tags of results/selfgen/*.npz, e.g. rw-frozen_M4
+writes results/selfgen_summary.json.
+"""
+
+import json
+import pickle
+import sys
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import analyze as A  # noqa: E402
+import selfgen as G  # noqa: E402
+
+B = 2000
+RES = A.ROOT / "results"
+
+
+def parts(p, o=None):
+    """Sums over the internal steps of the last axis: X, R, and with outcomes the Brier gain and C, M of the split."""
+    old, new = p[..., :-1], p[..., 1:]
+    d = new - old
+    out = {"X": (d * (1 - 2 * old)).sum(-1), "R": (old * (1 - old) - new * (1 - new)).sum(-1)}
+    if o is not None:
+        oo = o[..., None]
+        out["C"] = ((oo - new) * d).sum(-1)
+        out["M"] = (d * d).sum(-1)
+        out["dBS"] = ((oo - old) ** 2 - (oo - new) ** 2).sum(-1)
+    return out
+
+
+def real_beliefs(model, every):
+    """Real-data beliefs on the same windows, in the same order as selfgen.windows()."""
+    ps = []
+    for fname, prefix in G.HALVES:
+        with open(A.ROOT / "data" / fname, "rb") as f:
+            items = pickle.load(f)
+        if model == "rw":
+            p, _ = A.rw_beliefs(items)
+        elif model == "rw-frozen":
+            p = frozen_rw_real(items)
+        else:
+            p, _ = A.beliefs(items, model, prefix)
+        ps.append(p)
+    return np.concatenate(ps)[::every]
+
+
+def frozen_rw_real(items):
+    from scipy.stats import norm
+
+    base = {it["base"]: it for it in items if it["shift"] == 0}
+    p = np.zeros((len(base), G.S))
+    for b in sorted(base):
+        it = base[b]
+        x = np.asarray(it["context"], float)
+        n = len(x)
+        sig = np.std(np.diff(x[: n - (G.S - 1)][-1000:])) + 1e-9
+        for s in range(G.S):
+            xs = x[: n - s]
+            p[b, s] = 1 - norm.cdf((it["c"] - xs[-1]) / (sig * np.sqrt(s + 1)))
+    return p[:, ::-1]
+
+
+def boot_weights(keys, rng):
+    u, inv = np.unique(keys, return_inverse=True)
+    W = rng.multinomial(len(u), np.full(len(u), 1.0 / len(u)), size=B).astype(float)
+    return W[:, inv]  # (B, windows)
+
+
+def ci(a):
+    return [round(float(x), 4) for x in np.percentile(a, [2.5, 97.5])]
+
+
+def summarize(tag, rng):
+    z = np.load(RES / "selfgen" / f"{tag}.npz")
+    model = tag.rsplit("_M", 1)[0].split("_every")[0]
+    every = int(tag.split("_every")[1].split("_")[0]) if "_every" in tag else 1
+    p, o = z["p"], z["o"]
+    q = parts(p, o)
+    Xq, Rq = q["X"].sum(1), q["R"].sum(1)  # per window, summed over paths
+    pr = real_beliefs(model, every)
+    p0_gap = float(np.abs(pr[:, 0] - p[:, 0, 0]).max())  # batch composition moves beliefs by ~1e-6
+    assert p0_gap < 1e-4, f"first belief differs from the real analysis by {p0_gap:.1e}"
+    r = parts(pr)
+    Xr, Rr = r["X"], r["R"]
+    drift = (p[:, :, -1] - p[:, :, 0]).mean(1)
+    series = np.char.add(np.char.add(z["config"].astype(str), "|"), z["series"].astype(str))
+    est = dict(nem_q=Xq.sum() / Rq.sum(), nem_real=Xr.sum() / Rr.sum(), drift=drift.mean(),
+               beta_q=q["C"].sum() / q["M"].sum(), fcal_q=q["dBS"].sum() / q["R"].sum())
+    est["real_minus_q"] = est["nem_real"] - est["nem_q"]
+    out = {"model": model, "windows": int(p.shape[0]), "paths": int(p.shape[1]), "seconds": float(z["seconds"]),
+           "first_belief_gap": p0_gap,
+           "thresholds_below_tied_lowest_quantile": int(z["below"]),
+           "est": {k: round(float(v), 4) for k, v in est.items()}}
+    Cw, Mw, Bw = q["C"].sum(1), q["M"].sum(1), q["dBS"].sum(1)
+    for label, keys in (("series", series), ("config", z["config"].astype(str))):
+        W = boot_weights(keys, rng)
+        nq, nr = (W @ Xq) / (W @ Rq), (W @ Xr) / (W @ Rr)
+        out[f"ci_{label}"] = {"nem_q": ci(nq), "nem_real": ci(nr), "real_minus_q": ci(nr - nq),
+                              "drift": ci((W @ drift) / W.sum(1)), "beta_q": ci((W @ Cw) / (W @ Mw)),
+                              "fcal_q": ci((W @ Bw) / (W @ Rq))}
+        if label == "series":
+            dr = (W @ drift) / W.sum(1)
+            out["se_series"] = {"nem_q": round(float(nq.std()), 4), "drift": round(float(dr.std()), 4)}
+    return out
+
+
+def main():
+    tags = sys.argv[1:] or sorted(f.stem for f in (RES / "selfgen").glob("*.npz"))
+    rng = np.random.default_rng(0)
+    path = RES / "selfgen_summary.json"
+    allres = json.loads(path.read_text()) if path.exists() else {}
+    for tag in tags:
+        s = summarize(tag, rng)
+        allres[tag] = s
+        e, c = s["est"], s["ci_series"]
+        print(f"{tag:28s} NEM_Q {e['nem_q']:+.3f} [{c['nem_q'][0]:+.3f}, {c['nem_q'][1]:+.3f}]  "
+              f"NEM_real {e['nem_real']:+.3f}  real-Q {e['real_minus_q']:+.3f} [{c['real_minus_q'][0]:+.3f}, "
+              f"{c['real_minus_q'][1]:+.3f}]  drift {e['drift']:+.4f} [{c['drift'][0]:+.4f}, {c['drift'][1]:+.4f}]  "
+              f"beta_Q {e['beta_q']:+.3f}  Fcal_Q {e['fcal_q']:.3f}  ({s['windows']} x {s['paths']}, "
+              f"{s['seconds']:.0f} s)", flush=True)
+    path.write_text(json.dumps(allres, indent=1))
+
+
+if __name__ == "__main__":
+    main()

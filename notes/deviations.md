@@ -48,3 +48,14 @@ with ties out of 10112 (its pooled beta moves from -0.0686 to -0.0684); no other
 TimesFM-2.5, pooled: NEM +0.42 -> +0.63, minus AutoETS +0.41 -> +0.62, beta -0.06 -> -0.09, Brier 0.124 -> 0.097;
 pilot NEM +0.46 -> +0.63; replication +0.38 -> +0.62 (minus AutoETS +0.28 -> +0.52). The paper reports the
 corrected numbers.
+
+## 5. Software check of the self-generated test (2027-01-02)
+
+The pre-registered check S (`tsfm/PLAN-selfgen.md`) requires the exactly coherent control rw-frozen to give
+|NEM_Q| within two bootstrap standard errors of 0. On the pre-registered seed (0, M = 4) it gave +0.034
+[+0.008, +0.060], 2.5 standard errors from 0. No bug was found: the sampler reproduces the belief CDF to 2.5e-5 on
+a deterministic grid of uniforms, five further seeds at M = 4 give +0.004 on average (sd 0.011; standard error of
+one run 0.013), and three seeds at M = 16 give -0.007, -0.005 and -0.003 (standard error 0.006). The seed-0 value
+is read as chance, the code is unchanged, and the TSFM runs keep seed 0. The Monte Carlo standard error of NEM_Q at
+M = 4 is about 0.013 for this control. First beliefs of the self-generated runs match the real analysis to 4e-6
+(batch composition), so the analysis checks them to 1e-4.
