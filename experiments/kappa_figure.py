@@ -1,7 +1,7 @@
 """Figure of the initialization experiment split by 1 + NEM = F_cal / (1 + 2 beta_bar).
 
 Reads results/decompose_kappa_runs.txt (the log of experiments/decompose.py on the kappa runs, binary events) and
-writes results/figures/kappa_mechanism.png at one ICML column (about 3.1 in wide).
+writes results/figures/kappa_mechanism.png at the width of one column of a two-column page (about 3.1 in).
 
 python experiments/kappa_figure.py
 """
