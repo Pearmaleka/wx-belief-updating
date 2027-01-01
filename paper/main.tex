@@ -222,8 +222,9 @@ keep some of it; NeuralGCM ENS overshoots into stickiness although its determini
 
 \section{An initialization experiment}\label{sec:kappa}
 
-% TODO(2027-01-01): placebo rows for 1.4 deg are the 49-day interim; replace with the 82-day run
-% (results/kappa_all_<var>.json on the cluster). The short-lead MSE gap to WB2 is not explained yet.
+% Numbers: cluster logs ana_all_<var>.log (1.4 deg, 82 days, 2027-01-01) and ana_28_<var>.log (2.8 deg).
+% TODO: update the numerics sentence when the GPU runs with --matmul-precision highest / --fourier matmul and the
+% CPU run (jobs 146131-146133) are in; if highest precision removes the lead-0 gap, consider re-running kappa 1/1.5.
 
 If NeuralGCM ENS is sticky because its forecasts respond too weakly to what is new in each initial state,
 amplifying the new part should remove the stickiness, and should also help accuracy. We test this with the public
@@ -232,21 +233,23 @@ stochastic 1.4$^\circ$ checkpoint \citep{kochkov2024neuralgcm}. For each 00z ini
 $t-12$\,h, and the ERA5 analysis $a_t$, and start a 16-member ensemble from $b_t+\kappa(a_t-b_t)$ in the model's
 input variables; $\kappa=1$ is the standard forecast. All arms of an initialization share its random seeds, so
 their differences are paired. A placebo arm starts from $a_t+\tfrac12\tilde d_t$, where $\tilde d_t$ is the
-increment of the same calendar day of 2019, rescaled per variable and level to the size of today's increment:
+increment of the date 365 days earlier, rescaled per variable and level to the size of today's increment:
 the perturbation of $\kappa=1.5$ in size and structure, but with none of today's news. We repeat the design with
 a second public checkpoint, the stochastic 2.8$^\circ$ model. Forecasts run for 10 days (RTX 5090 and RTX 3080
 Ti) and are scored as in Section~\ref{sec:weather} on 82 valid days with 14-day blocks.
 
 At $\kappa=1$ our runs reproduce the stickiness of WeatherBench2's NeuralGCM ENS on the same days (difference
 $-0.005$ [$-0.045$, $+0.019$] on T850, $-0.026$ [$-0.054$, $+0.011$] on Z500). Their ensemble mean is less
-accurate at short leads, though (Z500 MSE 1.9 times WeatherBench2's at day 1, equal by day 10), which we have not
-yet traced.
+accurate at short leads, though (Z500 MSE 1.9 times WeatherBench2's at day 1, equal by day 10). The difference is
+already there at lead 0 (the decoded initial state is 5\,m RMS from WeatherBench2's in Z500, 0.2\,K in T850,
+mostly in the tropics and not a time-mean bias) but disappears when we recompute lead 0 on CPU with the same code
+and seeds (0.4\,m, 0.03\,K), which points at reduced-precision arithmetic on the GPU. All arms share it.
 
 \begin{table}[t]
 \centering\small
 \caption{Initialization experiment: excess movement (binary events) with 95\% intervals, its change from
 $\kappa=1$, and the MSE of the ensemble mean relative to $\kappa=1$ (all leads). Placebo: a perturbation of the
-size of $\kappa=1.5$ taken from another date. 1.4$^\circ$ placebo rows: 49 valid days (interim).}
+size of $\kappa=1.5$ taken from another date. 82 valid days, 14-day blocks.}
 \label{tab:kappa}
 \begin{tabular}{llccc}
 \toprule
@@ -255,27 +258,27 @@ size of $\kappa=1.5$ taken from another date. 1.4$^\circ$ placebo rows: 49 valid
 1.4$^\circ$ T850 & $\kappa=1$ & $-0.249$ [$-0.264$, $-0.230$] & -- & -- \\
  & $\kappa=1.25$ & $-0.127$ [$-0.163$, $-0.094$] & $+0.122$ [$+0.096$, $+0.145$] & 1.009 [1.003, 1.014] \\
  & $\kappa=1.5$ & $+0.062$ [$+0.017$, $+0.099$] & $+0.310$ [$+0.279$, $+0.343$] & 1.038 [1.027, 1.048] \\
- & placebo & $-0.103$ & $+0.131$ [$+0.109$, $+0.166$] & 1.034 [1.030, 1.040] \\
- & $\kappa=1.5$ minus placebo & & $+0.191$ [$+0.147$, $+0.210$] & 1.007 [0.996, 1.016] \\
+ & placebo & $-0.113$ [$-0.137$, $-0.092$] & $+0.136$ [$+0.109$, $+0.161$] & 1.040 [1.034, 1.046] \\
+ & $\kappa=1.5$ minus placebo & & $+0.175$ [$+0.129$, $+0.217$] & 0.998 [0.985, 1.009] \\
 \midrule
 1.4$^\circ$ Z500 & $\kappa=1$ & $-0.236$ [$-0.273$, $-0.197$] & -- & -- \\
  & $\kappa=1.25$ & $-0.123$ [$-0.173$, $-0.084$] & $+0.114$ [$+0.094$, $+0.130$] & 1.007 [0.998, 1.016] \\
  & $\kappa=1.5$ & $+0.085$ [$+0.030$, $+0.137$] & $+0.320$ [$+0.293$, $+0.347$] & 1.037 [1.011, 1.058] \\
- & placebo & $-0.076$ & $+0.147$ [$+0.116$, $+0.189$] & 1.028 [1.010, 1.041] \\
- & $\kappa=1.5$ minus placebo & & $+0.199$ [$+0.147$, $+0.233$] & 1.012 [0.987, 1.031] \\
+ & placebo & $-0.085$ [$-0.124$, $-0.039$] & $+0.152$ [$+0.123$, $+0.182$] & 1.037 [1.021, 1.047] \\
+ & $\kappa=1.5$ minus placebo & & $+0.170$ [$+0.123$, $+0.211$] & 1.001 [0.982, 1.019] \\
 \midrule
-2.8$^\circ$ T850 & $\kappa=0.5$ & $+0.253$ [$+0.222$, $+0.286$] & $+0.069$ & 1.058 \\
- & $\kappa=0.75$ & $+0.141$ [$+0.106$, $+0.174$] & $-0.044$ [$-0.057$, $-0.029$] & 1.018 \\
+2.8$^\circ$ T850 & $\kappa=0.5$ & $+0.253$ [$+0.222$, $+0.286$] & $+0.069$ [$+0.053$, $+0.084$] & 1.058 [1.047, 1.069] \\
+ & $\kappa=0.75$ & $+0.141$ [$+0.106$, $+0.174$] & $-0.044$ [$-0.057$, $-0.029$] & 1.018 [1.014, 1.022] \\
  & $\kappa=1$ & $+0.185$ [$+0.152$, $+0.213$] & -- & -- \\
- & $\kappa=1.5$ & $+0.661$ [$+0.617$, $+0.694$] & $+0.478$ & 1.030 \\
- & placebo & $+0.421$ [$+0.400$, $+0.443$] & $+0.237$ & 1.035 \\
+ & $\kappa=1.5$ & $+0.661$ [$+0.617$, $+0.694$] & $+0.478$ [$+0.448$, $+0.502$] & 1.030 [1.022, 1.038] \\
+ & placebo & $+0.421$ [$+0.400$, $+0.443$] & $+0.237$ [$+0.215$, $+0.258$] & 1.035 [1.025, 1.041] \\
  & $\kappa=1.5$ minus placebo & & $+0.241$ [$+0.214$, $+0.263$] & 0.996 [0.989, 1.002] \\
 \midrule
-2.8$^\circ$ Z500 & $\kappa=0.5$ & $+0.398$ & & 1.677 \\
- & $\kappa=0.75$ & $+0.128$ & $+0.007$ & 1.162 \\
+2.8$^\circ$ Z500 & $\kappa=0.5$ & $+0.398$ [$+0.355$, $+0.464$] & $+0.273$ [$+0.216$, $+0.332$] & 1.677 [1.648, 1.700] \\
+ & $\kappa=0.75$ & $+0.128$ [$+0.088$, $+0.164$] & $+0.007$ [$-0.028$, $+0.038$] & 1.162 [1.153, 1.171] \\
  & $\kappa=1$ & $+0.123$ [$+0.082$, $+0.150$] & -- & -- \\
- & $\kappa=1.5$ & $+0.777$ & & 1.641 \\
- & placebo & $+0.603$ & & 1.915 \\
+ & $\kappa=1.5$ & $+0.777$ [$+0.692$, $+0.862$] & $+0.655$ [$+0.569$, $+0.726$] & 1.641 [1.608, 1.684] \\
+ & placebo & $+0.603$ [$+0.545$, $+0.658$] & $+0.480$ [$+0.420$, $+0.539$] & 1.915 [1.845, 1.979] \\
  & $\kappa=1.5$ minus placebo & & $+0.176$ [$+0.096$, $+0.256$] & 0.858 [0.843, 0.874] \\
 \bottomrule
 \end{tabular}
@@ -286,9 +289,9 @@ monotonically, from $-0.249$ at $\kappa=1$ to $-0.127$ at $1.25$ and $+0.062$ at
 $-0.123$, $+0.085$ on Z500), so a gain near 1.4 makes NeuralGCM rational by this test. It does not make it
 better. MSE rises by about 1\% at $\kappa=1.25$ and 4\% at $1.5$, at every lead on T850 (by 12\% at day 1,
 2\% at day 10) and at nine of ten on Z500. Part of the effect is generic. A perturbation of the same size from
-another date raises excess movement by $+0.13$ on T850, about as much as $\kappa=1.25$, and costs the same MSE as
-$\kappa=1.5$. The rest, $+0.19$ [$+0.15$, $+0.21$] on T850 and $+0.20$ [$+0.15$, $+0.23$] on Z500, comes from
-amplifying the direction of today's news.
+another date raises excess movement by $+0.14$ on T850 and $+0.15$ on Z500, about as much as $\kappa=1.25$, and
+costs the same MSE as $\kappa=1.5$. The rest, $+0.18$ [$+0.13$, $+0.22$] on T850 and $+0.17$ [$+0.12$, $+0.21$]
+on Z500, a little over half of the effect, comes from amplifying the direction of today's news.
 
 \paragraph{A jumpy sibling.} The 2.8$^\circ$ checkpoint, from the same model family, over-reacts at $\kappa=1$
 ($+0.185$ on T850, $+0.123$ on Z500), at every lead, with error slopes near zero or negative. Amplifying its
@@ -297,10 +300,12 @@ excess movement is U-shaped in $\kappa$, lowest near $\kappa=0.8$ on T850 ($+0.1
 and MSE rises on both sides of $\kappa=1$. Its jumpiness is not an over-response to the increment.
 
 \paragraph{Two parts.} Fitting $\NEM(\kappa)-\NEM(1)=\alpha(\kappa-1)+\gamma(\kappa-1)^2$ gives a similar linear
-term in both checkpoints and both variables ($\alpha=0.30$ to $0.44$), and a quadratic term four times larger in
-the jumpy checkpoint ($\gamma=0.41$ and $0.79$ at 1.4$^\circ$, $1.08$ and $1.85$ at 2.8$^\circ$). At $\kappa=1.5$
-the quadratic term, $\gamma/4$, is close to the placebo effect measured directly (0.10 and 0.20 against 0.13 and
-0.15 at 1.4$^\circ$; 0.27 and 0.46 against 0.24 and 0.48 at 2.8$^\circ$). We read the response as a part that
+term in both checkpoints and both variables ($\alpha=0.27$ to $0.41$ on T850 and Z500), and a quadratic term two
+to three times larger in the jumpy checkpoint ($\gamma=0.53$ and $0.74$ at 1.4$^\circ$, $1.08$ and $1.85$ at
+2.8$^\circ$). At $\kappa=1.5$ the quadratic term, $\gamma/4$, is close to the placebo effect measured directly
+(0.13 and 0.18 against 0.14 and 0.15 at 1.4$^\circ$; 0.27 and 0.46 against 0.24 and 0.48 at 2.8$^\circ$), and
+the linear term, $\alpha/2$, to $\kappa=1.5$ minus placebo (0.18 and 0.14 against 0.18 and 0.17 at
+1.4$^\circ$). We read the response as a part that
 follows the direction of the news, similar across checkpoints, and a part that follows the size of any change
 to the start, much larger in the jumpy checkpoint. With three or four values of $\kappa$ this split is
 descriptive.
