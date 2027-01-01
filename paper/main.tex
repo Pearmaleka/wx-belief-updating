@@ -32,8 +32,8 @@ five years in raw terms, partly because short-range over-reaction and medium-ran
 less in all four of its variables. On 1264 GIFT-Eval series, five time-series foundation models move 28--79\% too
 much, while AutoETS is within 10\% of rational; a pre-registered replication on a held-out half confirms the sign but
 not always the gap to AutoETS. Forecast errors confirm the direction for most systems, and an exact identity splits the statistic into
-calibration drift across leads and error-predictable revisions: except in FGN, the violations sit in the
-revisions. For
+calibration drift across leads and error-predictable revisions: the violations sit in the revisions, and in FGN
+calibration drift hides part of the over-reaction. For
 NeuralGCM, FGN and, on T850, IFS ENS the violation survives per-lead recalibration of bias, amplitude, spread and event
 probabilities, so standard verification cannot see it. Re-running two public NeuralGCM checkpoints from rescaled
 analysis increments shows that the statistic follows the weight on new information, mostly through the direction
@@ -250,7 +250,7 @@ that predict later errors: $\bar\beta=+0.145$ [$+0.136$, $+0.154$] and $+0.144$ 
 $-0.019$ for GenCast. FGN (T850, 2022) is the exception. Its $F_{\mathrm{cal}}$ is $0.92$ [$0.91$, $0.93$]: its
 claimed uncertainty falls faster than its skill improves, being 71\% over-confident at one day against 5\% at 15
 days, and this hides part of an over-reaction ($\bar\beta=-0.098$) that alone would give $\NEM=+0.24$ rather than
-$+0.15$. Code: \texttt{experiments/decompose.py}.
+$+0.15$.
 
 \begin{figure}[t]
 \centering
