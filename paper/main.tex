@@ -354,8 +354,8 @@ follows the direction of the news, similar across checkpoints, and a part that f
 to the start, much larger in the jumpy checkpoint. With three or four values of $\kappa$ this split is
 descriptive.
 
-\paragraph{Where the response goes.} The exact split (\ref{eq:split}) shows the mechanism (Figure~\ref{fig:kappa}; events; numbers in
-\texttt{results/decompose\_kappa\_runs.txt}). At $\kappa=1$ both checkpoints violate mainly through their
+\paragraph{Where the response goes.} The exact split (\ref{eq:split}) shows the mechanism (Figure~\ref{fig:kappa}; binary events; all
+numbers in the supplementary material). At $\kappa=1$ both checkpoints violate mainly through their
 revisions, with opposite signs: $\bar\beta=+0.12$ [$+0.10$, $+0.15$] on T850 and $+0.07$ [$+0.04$, $+0.11$] on Z500
 at 1.4$^\circ$, against $-0.06$ and $-0.05$ at 2.8$^\circ$. Calibration drift adds a quarter to a half of the
 1.4$^\circ$ model's winter stickiness ($F_{\mathrm{cal}}=0.94$ and $0.87$; $0.94$ and $0.92$ for WeatherBench2's
@@ -488,7 +488,9 @@ experiment of Section~\ref{sec:kappa} shows is not a free parameter.
 \emph{Rational expectations.} Martingale tests of forecast efficiency go back to
 \citet{nordhaus1987forecasting}; \citet{patton2012forecast} derive multi-horizon bounds; error-on-revision
 regressions separate under- from over-reaction \citep{coibion2015information,bordalo2020overreaction};
-\citet{augenblick2021belief} introduce the movement--uncertainty identity, and \citet{augenblick2025overinference}
+\citet{augenblick2021belief} introduce the movement--uncertainty identity and set it apart from calibration,
+which compares beliefs with outcomes; the split (\ref{eq:split}) ties their truth-free statistic to calibration
+and to the error-on-revision slope. \citet{augenblick2025overinference}
 relate over- and under-reaction to signal strength. \emph{Forecast consistency.} Jumpiness and flip-flop indices
 \citep{zsoter2009jumpiness}, ensemble divergence \citep{richardson2020consistency} and run-to-run changes as
 predictors \citep{marchal2025inconsistency} measure movement without a benchmark; fair scores correct ensemble-size
