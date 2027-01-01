@@ -67,3 +67,11 @@ members, the run's ensemble size) and `wb2_K50`. Where the gigabyte WB2 extracts
 come from `results/wb2_terms_<var>.npz`, their per-day sums, written by `kappa_analysis.py --wb2-only`. Check
 `wb2_K16 minus kappa_1` before reading the other kappas: our kappa = 1 is the same model from the same analysis, so
 the interval should cover 0.
+
+Short-lead skill of kappa = 1 against WB2's NeuralGCM ENS, lead by lead from lead 0 (MSE, its time-mean part, spread,
+the distance between the two ensemble means and mean differences in K and m; WB2 is read from its public bucket):
+
+```bash
+python experiments/wb2_gap.py --runs ~/ngcm_kappa/1 --var geopotential500 --lead-days 5
+python experiments/wb2_gap.py --runs ~/ngcm_kappa/1 --var temperature850 --lead-days 5
+```
