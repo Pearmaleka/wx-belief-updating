@@ -22,3 +22,15 @@ amplitude must be removed too before calling a violation "dynamic". `experiments
 
 Both are fitted on the first half-year and applied to the second. This is exploratory and labelled as such
 wherever it is reported. The pre-registered numbers are unchanged.
+
+## 3. Initialization experiment: reduced-precision GPU arithmetic (found 2027-01-01)
+
+Not part of the pre-registration (the initialization experiment came later), recorded here for the audit trail.
+The first kappa runs (`~/ngcm_kappa`, `~/ngcm28_kappa` on the cluster) used JAX's default float32 matmul precision,
+which is TF32 on NVIDIA GPUs. Against WeatherBench2's NeuralGCM ENS (same checkpoint, same inits) their decoded
+initial state differed by about 5 m in Z500 and 0.2 K in T850, mostly in the tropics, and the 1-day error was about
+twice WeatherBench2's; a CPU recompute of the same code matched WeatherBench2. A GPU run with
+`--matmul-precision highest` (3080 Ti, 2020-01-11) matches WeatherBench2 at lead 0 and at 1-2 days
+(`experiments/wb2_gap.py`). All arms of both checkpoints are therefore rerun in full precision with the same
+design and rng keys (`gpu/slurm_fp32_rerun.sh`, outputs `~/ngcm_fp32` and `~/ngcm28_fp32`). The paper will report
+the full-precision runs; the TF32 runs are kept and compared with them arm by arm.
