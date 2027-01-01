@@ -267,8 +267,8 @@ keep some of it; NeuralGCM ENS overshoots into stickiness although its determini
 \section{An initialization experiment}\label{sec:kappa}
 
 % Numbers: cluster logs ana_all_<var>.log (1.4 deg, 82 days, 2027-01-01) and ana_28_<var>.log (2.8 deg).
-% TODO: update the numerics sentence when the GPU runs with --matmul-precision highest / --fourier matmul and the
-% CPU run (jobs 146131-146133) are in; if highest precision removes the lead-0 gap, consider re-running kappa 1/1.5.
+% Numerics (2027-01-01): highest matmul precision removes the lead-0 gap; every arm is being rerun in full precision,
+% and the numbers below (TF32 runs) will be replaced.
 
 If NeuralGCM ENS is sticky because its forecasts respond too weakly to what is new in each initial state,
 amplifying the new part should remove the stickiness, and should also help accuracy. We test this with the public
