@@ -115,8 +115,9 @@ def main():
                  mse_ratio_b_a_ci=ci(bb[:, 2] / ba[:, 2]))
         res["arm"][arm] = r
         q = r["nem_bin_b_minus_a_ci"]
-        print(f"  {arm:6s} {ea[0]:+.3f}           {eb[0]:+.3f}           {eb[0] - ea[0]:+.3f} [{q[0]:+.3f}, {q[2]:+.3f}]"
-              f"   {eb[2] / ea[2]:.3f} [{r['mse_ratio_b_a_ci'][0]:.3f}, {r['mse_ratio_b_a_ci'][2]:.3f}]")
+        print(f"  {arm:6s} {ea[0]:+.3f}           {eb[0]:+.3f}           {eb[0] - ea[0]:+.3f} "
+              f"[{q[0]:+.3f}, {q[2]:+.3f}]   {eb[2] / ea[2]:.3f} [{r['mse_ratio_b_a_ci'][0]:.3f}, "
+              f"{r['mse_ratio_b_a_ci'][2]:.3f}]")
     if "1" in a.arms:
         print("  effect (arm - kappa 1)      in a                       in b                       change b - a")
         for arm in a.arms:
