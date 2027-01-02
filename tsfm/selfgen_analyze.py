@@ -100,7 +100,9 @@ def first_cdfs(model, every):
 
 def pit_summary(u):
     u = np.asarray(u, float).ravel()
-    return {"var": round(float(u.var()), 4), "outside_10_90": round(float(((u < 0.1) | (u > 0.9)).mean()), 4)}
+    return {"var": round(float(u.var()), 4), "outside_10_90": round(float(((u < 0.1) | (u > 0.9)).mean()), 4),
+            "mean": round(float(u.mean()), 4), "below_10": round(float((u < 0.1).mean()), 4),
+            "above_90": round(float((u > 0.9).mean()), 4)}
 
 
 def boot_weights(keys, rng):

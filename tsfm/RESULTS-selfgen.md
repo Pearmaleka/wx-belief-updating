@@ -38,7 +38,9 @@ own 8-step forecast at the first origin. Coherence gives 20%. On real data the s
   (beta_Q -0.06 to -0.14): each model over-reacts to its own draws. Calibration drift adds for Chronos-Bolt and
   TimesFM-2.5 (F_cal^Q 1.20 and 1.32).
 - **Horizon consistency.** Self-generated targets leave the model's own first-origin 10-90% interval in 23-32% of
-  paths. The TSFMs' 8-step forecasts are narrower than their own iterated one-step predictives imply.
+  paths (random walk 19%). The excess is in both tails for Chronos-Bolt (15% below, 17% above), Chronos-2 (14%, 15%)
+  and TiRex (13%, 11%), and mostly above for TimesFM-2.5 (13%, 16%) and Moirai-2 (11%, 21%). The TSFMs' 8-step
+  forecasts are narrower than their own iterated one-step predictives imply, and Moirai-2's are also lower.
 - **Breadth across datasets.** NEM_Q > 0 in 15-16 of 18 datasets for Chronos-Bolt, Chronos-2, TiRex and
   TimesFM-2.5, and in 11 of 18 for Moirai-2. For comparison, the real-data gap to AutoETS appears in 9-12 of 18.
 - **Still to run:** the Chronos-3-small arm with 103 quantile levels, which tests the tail rule, and the AutoETS

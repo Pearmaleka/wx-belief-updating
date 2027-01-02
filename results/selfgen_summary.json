@@ -73,11 +73,17 @@
   "exploratory": {
    "pit_self": {
     "var": 0.0809,
-    "outside_10_90": 0.1887
+    "outside_10_90": 0.1887,
+    "mean": 0.5031,
+    "below_10": 0.0947,
+    "above_90": 0.0939
    },
    "pit_real": {
     "var": 0.0595,
-    "outside_10_90": 0.1748
+    "outside_10_90": 0.1748,
+    "mean": 0.5134,
+    "below_10": 0.0752,
+    "above_90": 0.0997
    },
    "configs_nem_q": {
     "LOOP_SEATTLE/H": 0.0154,
@@ -176,11 +182,17 @@
   "exploratory": {
    "pit_self": {
     "var": 0.0807,
-    "outside_10_90": 0.1867
+    "outside_10_90": 0.1867,
+    "mean": 0.503,
+    "below_10": 0.0939,
+    "above_90": 0.0928
    },
    "pit_real": {
     "var": 0.0595,
-    "outside_10_90": 0.1748
+    "outside_10_90": 0.1748,
+    "mean": 0.5134,
+    "below_10": 0.0752,
+    "above_90": 0.0997
    },
    "configs_nem_q": {
     "LOOP_SEATTLE/H": 0.015,
@@ -279,11 +291,17 @@
   "exploratory": {
    "pit_self": {
     "var": 0.1096,
-    "outside_10_90": 0.3234
+    "outside_10_90": 0.3234,
+    "mean": 0.5155,
+    "below_10": 0.1531,
+    "above_90": 0.1703
    },
    "pit_real": {
     "var": 0.0786,
-    "outside_10_90": 0.1693
+    "outside_10_90": 0.1693,
+    "mean": 0.513,
+    "below_10": 0.0775,
+    "above_90": 0.0918
    },
    "configs_nem_q": {
     "LOOP_SEATTLE/H": -0.1068,
@@ -382,11 +400,17 @@
   "exploratory": {
    "pit_self": {
     "var": 0.1023,
-    "outside_10_90": 0.2955
+    "outside_10_90": 0.2955,
+    "mean": 0.5056,
+    "below_10": 0.1448,
+    "above_90": 0.1507
    },
    "pit_real": {
     "var": 0.0931,
-    "outside_10_90": 0.2247
+    "outside_10_90": 0.2247,
+    "mean": 0.4839,
+    "below_10": 0.1044,
+    "above_90": 0.1203
    },
    "configs_nem_q": {
     "LOOP_SEATTLE/H": 1.4178,
@@ -485,11 +509,17 @@
   "exploratory": {
    "pit_self": {
     "var": 0.0903,
-    "outside_10_90": 0.233
+    "outside_10_90": 0.233,
+    "mean": 0.4971,
+    "below_10": 0.1258,
+    "above_90": 0.1072
    },
    "pit_real": {
     "var": 0.08,
-    "outside_10_90": 0.1796
+    "outside_10_90": 0.1796,
+    "mean": 0.518,
+    "below_10": 0.0823,
+    "above_90": 0.0973
    },
    "configs_nem_q": {
     "LOOP_SEATTLE/H": 0.061,
@@ -588,11 +618,17 @@
   "exploratory": {
    "pit_self": {
     "var": 0.1026,
-    "outside_10_90": 0.2917
+    "outside_10_90": 0.2917,
+    "mean": 0.5283,
+    "below_10": 0.1307,
+    "above_90": 0.161
    },
    "pit_real": {
     "var": 0.0871,
-    "outside_10_90": 0.2041
+    "outside_10_90": 0.2041,
+    "mean": 0.5216,
+    "below_10": 0.0783,
+    "above_90": 0.1258
    },
    "configs_nem_q": {
     "LOOP_SEATTLE/H": 6.1245,
@@ -691,11 +727,17 @@
   "exploratory": {
    "pit_self": {
     "var": 0.1048,
-    "outside_10_90": 0.3194
+    "outside_10_90": 0.3194,
+    "mean": 0.5607,
+    "below_10": 0.1108,
+    "above_90": 0.2087
    },
    "pit_real": {
     "var": 0.0912,
-    "outside_10_90": 0.2366
+    "outside_10_90": 0.2366,
+    "mean": 0.4934,
+    "below_10": 0.1163,
+    "above_90": 0.1203
    },
    "configs_nem_q": {
     "LOOP_SEATTLE/H": 2.5503,
