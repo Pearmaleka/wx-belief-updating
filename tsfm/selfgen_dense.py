@@ -78,8 +78,10 @@ def runner(pipe, levels):
     def f(ctxs):
         out = []
         for k in range(0, len(ctxs), 64):
+            # cross_learning=False: by default Chronos-3 forecasts all series of a batch jointly, so a forecast would
+            # depend on the other windows and paths in its batch (checked: up to 45% of the scale for one window)
             q, _ = pipe.predict_quantiles([torch.tensor(x) for x in ctxs[k:k + 64]], prediction_length=S,
-                                          quantile_levels=levels)
+                                          quantile_levels=levels, cross_learning=False)
             if isinstance(q, list):
                 q = torch.stack([x[0] for x in q])
             out.append(q.float().numpy())
