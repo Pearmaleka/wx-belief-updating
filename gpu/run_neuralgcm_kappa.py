@@ -48,14 +48,22 @@ def load_model(gcs, name: str = MODEL):
         return neuralgcm.PressureLevelModel.from_checkpoint(pickle.load(f))
 
 
-def set_numerics(fourier: str = "auto", precision: str = "default") -> None:
+def set_numerics(fourier: str = "auto", precision: str = "default", dots: str = "auto") -> None:
     """Numerics switches for checks against WeatherBench2 (call before the model is built).
 
     precision: JAX's default float32 matmul precision; "default" is TF32 on recent NVIDIA GPUs.
     fourier: dinosaur's longitude Fourier transforms; "auto" is cuFFT on GPU since dinosaur 1.5, a matmul elsewhere.
+    dots: the algorithm dinosaur asks for in its own float32 dots (spherical harmonics, regridding, vertical
+      interpolation), which JAX's matmul precision does not override; "auto" is BF16_BF16_F32_X6 on GPUs of compute
+      capability 8 or more since dinosaur 1.5, "f32" is plain float32 (Precision.HIGHEST).
     """
     if precision != "default":
         jax.config.update("jax_default_matmul_precision", precision)
+    if dots != "auto":
+        from dinosaur import jax_numpy_utils
+        if not hasattr(jax_numpy_utils, "FLOAT32_DOT_ALGORITHM"):
+            raise SystemExit("--dots needs a dinosaur version that picks its own float32 dot algorithm (1.5 or later)")
+        jax_numpy_utils.FLOAT32_DOT_ALGORITHM = jax.lax.Precision.HIGHEST
     if fourier != "auto":
         from dinosaur import spherical_harmonic as sh
         if not hasattr(getattr(sh, "FastSphericalHarmonics", None), "resolved_fourier_method"):
@@ -224,14 +232,16 @@ def main():
                     help="dinosaur's longitude Fourier transforms (auto: cuFFT on GPU); for numerics checks")
     ap.add_argument("--matmul-precision", choices=["default", "highest"], default="default",
                     help="JAX's default float32 matmul precision (default: TF32 on recent GPUs); for numerics checks")
+    ap.add_argument("--dots", choices=["auto", "f32"], default="auto",
+                    help="dinosaur's own float32 dots: auto (BF16_BF16_F32_X6 on recent GPUs) or plain float32")
     ap.add_argument("--no-background", action="store_true",
                     help="kappa = 1 alone: start from the analysis itself and skip the background forecasts (equal up "
                          "to rounding; saves a third of the work on CPU)")
     a = ap.parse_args()
     if a.no_background and (a.kappas != [1.0] or a.placebo):
         raise SystemExit("--no-background needs --kappas 1 and no placebo arm")
-    numerics = f"{a.fourier},{a.matmul_precision}"
-    set_numerics(a.fourier, a.matmul_precision)
+    numerics = f"{a.fourier},{a.matmul_precision}" + ("" if a.dots == "auto" else f",dots={a.dots}")
+    set_numerics(a.fourier, a.matmul_precision, a.dots)
     if a.bench:
         a.start = a.end = "2020-02-14"
         a.members, a.days, a.kappas, a.placebo = a.batch, 2, [1.0, 1.5], []
@@ -288,7 +298,7 @@ def main():
         cmd = ["sbatch", "--parsable", f"--dependency=afterany:{os.environ['SLURM_JOB_ID']}", *part,
                str(Path(__file__).resolve().with_name("slurm_studenthpc.sh")), "--start", a.start, "--end", a.end,
                "--members", str(a.members), "--days", str(a.days), "--batch", str(a.batch),
-               "--model", a.model, "--fourier", a.fourier, "--matmul-precision", a.matmul_precision,
+               "--model", a.model, "--fourier", a.fourier, "--matmul-precision", a.matmul_precision, "--dots", a.dots,
                "--kappas", *[f"{k:g}" for k in a.kappas]]
         if a.placebo:
             cmd += ["--placebo", *[f"{k:g}" for k in a.placebo], "--placebo-shift", str(a.placebo_shift)]
