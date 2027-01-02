@@ -95,3 +95,23 @@ changes nothing that matters (entry above). Next steps: the 1.4 degree rerun mov
 2.8 degree job); the redundant follow-on of the 2.8 degree job (146178) was cancelled to make room under the
 two-submitted-jobs limit. A stage-by-stage lead-0 bisect between the 5090 and CPU (`gpu/bisect_devices.py`,
 job 146214 and a CPU run in the cluster desktop) looks for the step where the 5090 departs.
+
+Bisect (2027-01-02 12:20; one init, 2020-01-11 00z, kappa = 1, the same random key on both devices; `~/bisect/cpu.npz`
+against `~/bisect/gpu5090.npz`): the ERA5 fields regridded to the model grid agree with the CPU's to float32 rounding
+(relative rms 1e-7 to 1e-6 per variable), the encoded state does not (relative rms 1e-3 to 6e-2 in its first seven
+leaves), and the decoded lead-0 fields differ by a relative rms of 4.9e-3 in T850 (up to 21.5 K at a grid point) and
+2.8e-3 in Z500 (up to 717 m2 s-2, 73 m). Regridding on the CPU and running the model on the 5090 gives the same
+numbers, so the 5090 departs inside the model. Since dinosaur 1.5 (here 1.5.1, with jax 0.12.2 and CUDA 12.9),
+dinosaur's own float32 dots (spherical harmonics, regridding, vertical interpolation and integrals) ask for the
+BF16_BF16_F32_X6 algorithm on GPUs of compute capability 8 or more, and JAX's matmul-precision setting does not
+override an explicit algorithm; this is why no setting tried above moved the gap.
+
+Second bisect (job 146231, `gpu/slurm_bisect2.sh`): on the 5090 that algorithm is accurate in the model's own
+spherical-harmonic transforms (round trip 2.5e-7, against 3.1e-7 with float32 dots), in a batched einsum of the
+Legendre transform's shape and in a 1024 x 1024 matmul (7e-8 and 1e-7 against float64; single-pass bfloat16 gives
+2.4e-3), and cuFFT is accurate (1.6e-7). Yet with dinosaur's dots set to plain float32 (`--dots f32`, which sets
+`dinosaur.jax_numpy_utils.FLOAT32_DOT_ALGORITHM` to `Precision.HIGHEST`) the 5090 matches the CPU at lead 0 to a
+relative rms of 2.3e-5 in T850 and Z500 (at most 0.09 K and 6.4 m2 s-2), about two hundred times closer than with the
+default. So some other dinosaur dot with the X6 algorithm goes wrong on the 5090. A third bisect
+(`gpu/bisect_ops.py`, job 146232) runs every primitive of encode and decode on the 5090 and on the CPU from the
+same inputs to name it.
