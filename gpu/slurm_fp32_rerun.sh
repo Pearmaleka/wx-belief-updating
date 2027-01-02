@@ -12,7 +12,8 @@
 #       as 14; about 27 min per init and arm, so kappa 1, 1.5 and the placebo take about 5 days.
 #   14d: 1.4 deg on the RTX 5090 with dinosaur's own dots in plain float32 (--dots f32), into ~/ngcm_fp32d. The
 #       second bisect (2027-01-02) traced the 5090's lead-0 gap to dinosaur's default BF16_BF16_F32_X6 dots: with
-#       float32 dots the 5090 matches the CPU at lead 0 to 2e-5. Same arms and order as 14, chained 24 h jobs.
+#       float32 dots the 5090 matches the CPU at lead 0 to 2e-5. gpu/f32dots_then_run.sh checks one init against
+#       WeatherBench2 and then runs the same arms and order as 14, in chained 24 h jobs.
 # Same design and rng keys as ~/ngcm_kappa and ~/ngcm28_kappa; outputs ~/ngcm_fp32/<arm>/ and ~/ngcm28_fp32/<arm>/.
 # Finished inits are skipped, so a job cut by the time limit or cancelled is simply submitted again.
 set -euo pipefail
@@ -24,8 +25,7 @@ if [ "$which" = 14 ] || [ "$which" = all ]; then
     --kappas 1 1.5 1.25 --placebo 1.5 --placebo-first
 fi
 if [ "$which" = 14d ]; then
-  sbatch --job-name=fp32-14d --export=ALL,KAPPA_OUT="$HOME/ngcm_fp32d" gpu/slurm_studenthpc.sh "${common[@]}" \
-    --dots f32 --kappas 1 1.5 1.25 --placebo 1.5 --placebo-first
+  sbatch gpu/f32dots_then_run.sh  # checks one init against WeatherBench2 first, then the same design as 14
 fi
 if [ "$which" = 14ti ]; then
   sbatch --job-name=fp32-14ti --partition=h07gpuq1 --time=120:00:00 --export=ALL,KAPPA_OUT="$HOME/ngcm_fp32ti" \
