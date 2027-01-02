@@ -135,3 +135,10 @@ the default dots, so about 11 min per init and arm of the design (16 members, 10
 earlier candidates failed (Z500 lead-0 distance below 0.002); it chains its own 24 h follow-on jobs and should take
 about 66 h. Job 146215 (3080 Ti, default dots, `~/ngcm_fp32ti`) stays queued as a replication on a second GPU; its
 first inits can be compared with the 5090 rerun init by init.
+
+WeatherBench2 check of job 146233 (2027-01-02 13:12; 2020-01-11, 16 members, 2 days, kappa 1, float32 dots; WB2 50
+members; split-half MSE of the ensemble mean, standardized anomalies): Z500 MSE ours / WB2 -0.0002 / 0.0002 at 0 h,
+0.0126 / 0.0147 at 24 h, 0.0194 / 0.0202 at 48 h, distance between the ensemble means -0.0004, 0.0003, 0.0010; T850
+0.0030 / 0.0031, 0.0364 / 0.0368, 0.0740 / 0.0740, distance -0.0000, -0.0001, -0.0012. The first 5090 runs had a
+Z500 lead-0 distance of 0.038 and 0.035-0.036 under every earlier candidate. The check passed and the production run
+started (91 inits x arms 1, 1.5, 1.25, p1.5, 364 forecasts in 182 steps; follow-on job 146236).
