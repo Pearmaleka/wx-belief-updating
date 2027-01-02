@@ -22,11 +22,15 @@ B = 2000
 RES = A.ROOT / "results"
 
 
-def parts(p, o=None):
-    """Sums over the internal steps of the last axis: X, R, and with outcomes the Brier gain and C, M of the split."""
+def parts(p, o=None, lo=None, hi=None):
+    """Sums over the internal steps of the last axis: X, R, and with outcomes the Brier gain and C, M of the split.
+
+    With lo/hi, only steps whose earlier belief lies in [lo, hi] (an F_k-measurable selection, so a coherent
+    forecaster still has expectation 0)."""
     old, new = p[..., :-1], p[..., 1:]
     d = new - old
-    out = {"X": (d * (1 - 2 * old)).sum(-1), "R": (old * (1 - old) - new * (1 - new)).sum(-1)}
+    keep = np.ones_like(old) if lo is None else ((old >= lo) & (old <= hi)).astype(float)
+    out = {"X": (keep * d * (1 - 2 * old)).sum(-1), "R": (keep * (old * (1 - old) - new * (1 - new))).sum(-1)}
     if o is not None:
         oo = o[..., None]
         out["C"] = ((oo - new) * d).sum(-1)
@@ -164,6 +168,14 @@ def summarize(tag):
     ws = G.windows(every)
     out["exploratory"] = {"pit_self": pit_summary([[F[i](y) for y in z["draws"][i, :, -1]] for i in range(len(F))]),
                           "pit_real": pit_summary([F[i](ws[i]["y"]) for i in range(len(F))])}
+    # exploratory: steps whose earlier belief lies in [0.1, 0.9], where the belief map interpolates the quantiles
+    qm, rm = parts(p, lo=0.1, hi=0.9), parts(pr, lo=0.1, hi=0.9)
+    Wm = boot_weights(series, rng)
+    Xm, Rm, Xrm, Rrm = qm["X"].sum(1), qm["R"].sum(1), rm["X"], rm["R"]
+    out["exploratory"]["mid_0.1_0.9"] = {
+        "nem_q": round(float(Xm.sum() / Rm.sum()), 4), "nem_q_ci": ci((Wm @ Xm) / (Wm @ Rm)),
+        "nem_real": round(float(Xrm.sum() / Rrm.sum()), 4), "nem_real_ci": ci((Wm @ Xrm) / (Wm @ Rrm)),
+        "steps_kept_q": round(float(((p[..., :-1] >= 0.1) & (p[..., :-1] <= 0.9)).mean()), 4)}
     pc = {c: x / r for c, (x, r) in per_config(tag).items()}
     out["exploratory"]["configs_nem_q"] = {c: round(v, 4) for c, v in pc.items()}
     out["exploratory"]["configs_positive"] = int(sum(v > 0 for v in pc.values()))
