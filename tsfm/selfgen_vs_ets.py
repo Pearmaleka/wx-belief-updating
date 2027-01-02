@@ -22,6 +22,9 @@ import selfgen_analyze as SA  # noqa: E402
 
 RES = SA.RES
 TAGS = ["rw-frozen_M4", "rw_M4", "chronos-bolt-small_M4", "chronos-2_M4", "tirex_M4", "timesfm-2.5_M4", "moirai-2_M4"]
+# the tail-rule arm (tsfm/selfgen_dense.py), run on every 4th window only: read through nine levels and at native ones
+DENSE = ["chronos-2-nine_every4_M4", "chronos-2-native_every4_M4", "chronos-3-small-nine_every4_M4",
+         "chronos-3-small-native_every4_M4"]
 
 
 def main():
@@ -44,17 +47,19 @@ def main():
     out = {"windows": int(len(series)), "every": EVERY, "B": SA.B,
            "auto-ets": {"nem_q": round(ets, 4), "ci": SA.ci(ets_b), "mid": round(etsm, 4), "mid_ci": SA.ci(etsm_b)}}
     print(f"auto-ets            NEM_Q {ets:+.3f} {out['auto-ets']['ci']}  on [0.1, 0.9] {etsm:+.3f}")
-    for tag in TAGS:
+    dense = [t for t in DENSE if EVERY == 4 and (RES / "selfgen" / f"{t}.npz").exists()]
+    for tag in TAGS + dense:
         z = dict(np.load(RES / "selfgen" / f"{tag}.npz"))
-        n = len(z["series"])  # the full streams cover every window; keep every EVERY-th, as the AutoETS run did
-        z = {k: (v[::EVERY] if np.ndim(v) and len(v) == n else v) for k, v in z.items()}
+        n = len(z["series"])
+        if n != len(series):  # the full streams cover every window; keep every EVERY-th, as the AutoETS run did
+            z = {k: (v[::EVERY] if np.ndim(v) and len(v) == n else v) for k, v in z.items()}
         assert (z["series"].astype(str) == e["series"].astype(str)).all(), tag
         est, b = nem_draws(z)
         estm, bm = nem_draws(z, 0.1, 0.9)
         out[tag] = {"nem_q": round(est, 4), "ci": SA.ci(b), "minus_ets": round(est - ets, 4),
                     "minus_ets_ci": SA.ci(b - ets_b), "mid": round(estm, 4), "mid_ci": SA.ci(bm),
                     "mid_minus_ets": round(estm - etsm, 4), "mid_minus_ets_ci": SA.ci(bm - etsm_b)}
-        print(f"{tag:22s} NEM_Q {est:+.3f} minus AutoETS {est - ets:+.3f} {out[tag]['minus_ets_ci']}"
+        print(f"{tag:32s} NEM_Q {est:+.3f} minus AutoETS {est - ets:+.3f} {out[tag]['minus_ets_ci']}"
               f" | on [0.1, 0.9] {estm:+.3f} minus AutoETS {estm - etsm:+.3f} {out[tag]['mid_minus_ets_ci']}")
     (RES / f"selfgen_vs_ets{suffix}.json").write_text(json.dumps(out, indent=1))
 

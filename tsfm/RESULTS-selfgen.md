@@ -73,5 +73,12 @@ own 8-step forecast at the first origin. Coherence gives 20%. On real data the s
   from: fed its own heavier native tails, Chronos-3 moves its later beliefs far more than a coherent model would, and
   the nine-level reading, whose probit-linear tails are Gaussian-like, hides this. For the real-series statistic the
   tail rule does not matter. For AutoETS and the random walks the nine-level reading is exact (their predictives are
-  Gaussian); for the four TSFMs that report only nine quantiles the tails are ours. A Chronos-2 arm at its 21 native
-  levels (0.01-0.99) is running.
+  Gaussian); for the four TSFMs that report only nine quantiles the tails are ours.
+- **Tail rule, Chronos-2** (one of the five; 21 native levels 0.01-0.99, 2% of the mass beyond them; every 4th window;
+  the nine-level rerun matches the main-study stream to 5e-4 in beliefs; `results/selfgen_dense_compare_chronos-2.json`).
+  Real series: NEM +0.417 through nine levels, +0.464 at 21 (difference +0.046 [+0.003, +0.089]). Own streams: NEM_Q
+  +0.21 [+0.03, +0.46] and +0.41 [+0.20, +0.69] (difference +0.19 [+0.11, +0.29]); on [0.1, 0.9] +0.02 and +0.13;
+  beta_Q -0.09 and -0.12; own targets outside the band 30% and 33%. Paired with AutoETS on the same windows (+0.13,
+  `results/selfgen_vs_ets_every4.json`): nine levels +0.09 [-0.11, +0.33], 21 levels +0.28 [+0.06, +0.56]; Chronos-3
+  -0.16 [-0.28, -0.04] and +0.34 [+0.13, +0.58]. So both models that can be read at their own levels exceed the
+  yardstick there and not through nine levels: the nine-level self-generated statistics are probably conservative.

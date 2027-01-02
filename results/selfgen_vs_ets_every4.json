@@ -167,5 +167,93 @@
    -0.0794,
    0.2516
   ]
+ },
+ "chronos-2-nine_every4_M4": {
+  "nem_q": 0.212,
+  "ci": [
+   0.0262,
+   0.4636
+  ],
+  "minus_ets": 0.0849,
+  "minus_ets_ci": [
+   -0.1098,
+   0.331
+  ],
+  "mid": 0.0241,
+  "mid_ci": [
+   -0.0934,
+   0.1572
+  ],
+  "mid_minus_ets": -0.0598,
+  "mid_minus_ets_ci": [
+   -0.1921,
+   0.0818
+  ]
+ },
+ "chronos-2-native_every4_M4": {
+  "nem_q": 0.4053,
+  "ci": [
+   0.1944,
+   0.6849
+  ],
+  "minus_ets": 0.2783,
+  "minus_ets_ci": [
+   0.0632,
+   0.5613
+  ],
+  "mid": 0.1277,
+  "mid_ci": [
+   0.0009,
+   0.2685
+  ],
+  "mid_minus_ets": 0.0438,
+  "mid_minus_ets_ci": [
+   -0.0954,
+   0.1859
+  ]
+ },
+ "chronos-3-small-nine_every4_M4": {
+  "nem_q": -0.0374,
+  "ci": [
+   -0.1524,
+   0.0945
+  ],
+  "minus_ets": -0.1644,
+  "minus_ets_ci": [
+   -0.284,
+   -0.0396
+  ],
+  "mid": -0.0339,
+  "mid_ci": [
+   -0.1419,
+   0.0837
+  ],
+  "mid_minus_ets": -0.1179,
+  "mid_minus_ets_ci": [
+   -0.2268,
+   -0.0057
+  ]
+ },
+ "chronos-3-small-native_every4_M4": {
+  "nem_q": 0.4661,
+  "ci": [
+   0.2527,
+   0.7171
+  ],
+  "minus_ets": 0.3391,
+  "minus_ets_ci": [
+   0.1349,
+   0.575
+  ],
+  "mid": 0.2012,
+  "mid_ci": [
+   0.0704,
+   0.3439
+  ],
+  "mid_minus_ets": 0.1173,
+  "mid_minus_ets_ci": [
+   -0.0096,
+   0.2572
+  ]
  }
 }
