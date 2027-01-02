@@ -192,6 +192,24 @@ def main():
                                    "median": round(float(np.median(list(pooled.values()))), 4)}
         print("five TSFMs pooled:", allres["five_tsfms_M4"]["configs_positive"], "of", len(pooled),
               "configurations positive, median", allres["five_tsfms_M4"]["median"])
+        clustered = RES / "tsfm_clustered.json"  # real-series NEM by configuration (tsfm/clustered.py)
+        if clustered.exists() and all(t in allres for t in FIVE):
+            from scipy.stats import spearmanr
+
+            real = json.loads(clustered.read_text())["models"]
+            cfgs = sorted(pooled)
+            per_model, xs, ys = {}, [], []
+            for t in FIVE:
+                m = t.rsplit("_M", 1)[0]
+                a = [allres[t]["exploratory"]["configs_nem_q"][c] for c in cfgs]
+                b = [real[m]["per_config"][c] for c in cfgs]
+                per_model[m] = round(float(spearmanr(a, b).statistic), 3)
+                xs += a
+                ys += b
+            allres["five_tsfms_M4"]["spearman_nem_q_vs_real"] = {
+                "pooled_model_configs": round(float(spearmanr(xs, ys).statistic), 3), "within_model": per_model}
+            print("Spearman of NEM_Q with real-series NEM across configurations:",
+                  allres["five_tsfms_M4"]["spearman_nem_q_vs_real"])
     path.write_text(json.dumps(allres, indent=1))
 
 
