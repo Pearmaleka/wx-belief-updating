@@ -6,6 +6,7 @@ writes results/selfgen_summary.json.
 
 import json
 import pickle
+import re
 import sys
 import zlib
 from pathlib import Path
@@ -112,10 +113,21 @@ def ci(a):
     return [round(float(x), 4) for x in np.percentile(a, [2.5, 97.5])]
 
 
+def per_config(tag):
+    """Sums of X and R over each dataset configuration's windows and paths."""
+    z = np.load(RES / "selfgen" / f"{tag}.npz")
+    q = parts(z["p"])
+    X, R, cfg = q["X"].sum(1), q["R"].sum(1), z["config"].astype(str)
+    return {str(c): (float(X[cfg == c].sum()), float(R[cfg == c].sum())) for c in np.unique(cfg)}
+
+
+FIVE = [f"{m}_M4" for m in ("chronos-bolt-small", "chronos-2", "tirex", "timesfm-2.5", "moirai-2")]
+
+
 def summarize(tag):
     rng = np.random.default_rng(zlib.crc32(tag.encode()))  # the same draws whatever else is analysed
     z = np.load(RES / "selfgen" / f"{tag}.npz")
-    model = tag.rsplit("_M", 1)[0].split("_every")[0]
+    model = re.sub(r"_seed\d+$", "", tag.rsplit("_M", 1)[0]).split("_every")[0]
     every = int(tag.split("_every")[1].split("_")[0]) if "_every" in tag else 1
     p, o = z["p"], z["o"]
     q = parts(p, o)
@@ -150,6 +162,9 @@ def summarize(tag):
     ws = G.windows(every)
     out["exploratory"] = {"pit_self": pit_summary([[F[i](y) for y in z["draws"][i, :, -1]] for i in range(len(F))]),
                           "pit_real": pit_summary([F[i](ws[i]["y"]) for i in range(len(F))])}
+    pc = {c: x / r for c, (x, r) in per_config(tag).items()}
+    out["exploratory"]["configs_nem_q"] = {c: round(v, 4) for c, v in pc.items()}
+    out["exploratory"]["configs_positive"] = int(sum(v > 0 for v in pc.values()))
     return out
 
 
@@ -167,6 +182,14 @@ def main():
               f"beta_Q {e['beta_q']:+.3f}  Fcal_Q {e['fcal_q']:.3f}  ({s['windows']} x {s['paths']}, "
               f"{s['seconds']:.0f} s)  self-PIT outside 10-90%: {s['exploratory']['pit_self']['outside_10_90']:.3f}, "
               f"real {s['exploratory']['pit_real']['outside_10_90']:.3f}", flush=True)
+    if all((RES / "selfgen" / f"{t}.npz").exists() for t in FIVE):  # the five TSFMs pooled, per configuration
+        sums = [per_config(t) for t in FIVE]
+        pooled = {c: sum(s[c][0] for s in sums) / sum(s[c][1] for s in sums) for c in sums[0]}
+        allres["five_tsfms_M4"] = {"configs_nem_q": {c: round(v, 4) for c, v in pooled.items()},
+                                   "configs_positive": int(sum(v > 0 for v in pooled.values())),
+                                   "median": round(float(np.median(list(pooled.values()))), 4)}
+        print("five TSFMs pooled:", allres["five_tsfms_M4"]["configs_positive"], "of", len(pooled),
+              "configurations positive, median", allres["five_tsfms_M4"]["median"])
     path.write_text(json.dumps(allres, indent=1))
 
 

@@ -109,8 +109,24 @@ What held and what did not:
 - **Tied quantiles.** TimesFM-2.5 clips forecasts of non-negative series at zero; tied quantiles now count as a
   point mass (`notes/deviations.md`, entry 4), which raised its NEM from +0.42 to +0.62.
 
-The TSFM result is therefore weaker than the weather result. All of them over-react, but by how much depends on
-the sample.
+- **Dependence (exploratory).** Resampling whole series (659) or whole dataset configurations (18) widens the
+  intervals, but every TSFM's gap to AutoETS still excludes 0; leaving out any one configuration keeps each gap at
+  +0.22 or more, and each TSFM exceeds AutoETS in 9-12 of the 18 configurations (`tsfm/clustered.py`).
+
+The gap to AutoETS is robust in sign and sample-dependent in size. Excess movement on real series does not by
+itself show that a model is incoherent: a Gaussian random walk is coherent, with a wrong model of these series,
+and over-reacts by 23%.
+
+### Fed their own forecasts
+
+A second pre-registered test (`tsfm/PLAN-selfgen.md`, results in `tsfm/RESULTS-selfgen.md`) replaces the next
+observation at each origin by a draw from the model's own one-step predictive. Under the model's own measure the
+beliefs are then a martingale whatever the real series, so a coherent forecaster has NEM_Q = 0 and no outcome is
+needed. The random walk's excess vanishes (+0.03, Monte Carlo error 0.013). The TSFMs' does not: NEM_Q is +0.22
+to +0.81, positive in 15-16 of the 18 configurations for four of the five, and as large as on real series for
+Chronos-Bolt and TimesFM-2.5. Only Moirai-2's real-series excess is mostly misspecification (NEM - NEM_Q = +0.54).
+The models' own targets leave their first-origin 10-90% interval in 23-32% of paths instead of 20%, so their
+eight-step forecasts are narrower than their own one-step predictives imply.
 
 ![TSFMs](results/figures/tsfm.png)
 

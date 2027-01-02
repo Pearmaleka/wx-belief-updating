@@ -56,7 +56,9 @@ The pre-registered check S (`tsfm/PLAN-selfgen.md`) requires the exactly coheren
 [+0.008, +0.060], 2.5 standard errors from 0. No bug was found: the sampler reproduces the belief CDF to 2.5e-5 on
 a deterministic grid of uniforms, five further seeds at M = 4 give +0.004 on average (sd 0.011; standard error of
 one run 0.013), and three seeds at M = 16 give -0.007, -0.005 and -0.003 (standard error 0.006). The seed-0 value
-is read as chance, the code is unchanged, and the TSFM runs keep seed 0. The Monte Carlo standard error of NEM_Q at
+is read as chance, the code is unchanged, and the TSFM runs keep seed 0. The extra seeds are stored as
+`results/selfgen/rw-frozen_seed{1..5}_M4.npz` and `rw-frozen_seed{1..3}_M16.npz` (rerun 2027-01-02 once the output
+name carried the seed; the first runs had all written to the seed-0 file name, which now holds seed 0 again). The Monte Carlo standard error of NEM_Q at
 M = 4 is about 0.013 for this control. First beliefs of the self-generated runs match the real analysis to 4e-6
 (batch composition), so the analysis checks them to 1e-4.
 

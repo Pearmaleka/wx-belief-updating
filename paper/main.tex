@@ -173,7 +173,9 @@ each forecast from 8 consecutive origins. The
 event is that the target exceeds the last value seen at the earliest origin. Beliefs come from each model's nine
 quantiles, interpolated in probit space, with tied quantiles (TimesFM-2.5 clips at zero) as a point mass;
 quantile heads have no sampling noise. Models: Chronos-Bolt-small,
-Chronos-2, TiRex, TimesFM-2.5, Moirai-2; references: AutoETS and Gaussian random walks. Bootstrap over series.
+Chronos-2, TiRex, TimesFM-2.5, Moirai-2; references: AutoETS and Gaussian random walks. AutoETS is fitted on
+the last 1024 points, so in 53\% of windows its sample slides by one point per origin instead of growing.
+Bootstrap over series.
 
 \paragraph{Pre-registration.} Both studies were pre-registered before any statistic was computed; GO criteria
 required $|\NEM|\ge0.10$ with an interval excluding zero, a difference from the physics baseline (weather) and

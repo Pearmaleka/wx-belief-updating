@@ -78,7 +78,28 @@
    "pit_real": {
     "var": 0.0595,
     "outside_10_90": 0.1748
-   }
+   },
+   "configs_nem_q": {
+    "LOOP_SEATTLE/H": 0.0154,
+    "bitbrains_fast_storage/H": -0.0508,
+    "bizitobs_l2c/H": -0.0452,
+    "car_parts/M": 0.0582,
+    "covid_deaths/D": 0.0993,
+    "electricity/H": 0.0733,
+    "ett1/H": 0.0698,
+    "hierarchical_sales/D": -0.0672,
+    "hospital/M": 0.0856,
+    "jena_weather/H": -0.0107,
+    "kdd_cup_2018/H": 0.164,
+    "m4_monthly/M": 0.1543,
+    "m4_quarterly/Q": -0.0029,
+    "m4_weekly/W": -0.0937,
+    "restaurant/D": 0.0255,
+    "saugeenday/D": 0.5819,
+    "solar/H": 0.0432,
+    "us_births/D": 0.0665
+   },
+   "configs_positive": 12
   }
  },
  "rw_M4": {
@@ -160,7 +181,28 @@
    "pit_real": {
     "var": 0.0595,
     "outside_10_90": 0.1748
-   }
+   },
+   "configs_nem_q": {
+    "LOOP_SEATTLE/H": 0.015,
+    "bitbrains_fast_storage/H": -0.0514,
+    "bizitobs_l2c/H": -0.0453,
+    "car_parts/M": 0.0446,
+    "covid_deaths/D": 0.0972,
+    "electricity/H": 0.0728,
+    "ett1/H": 0.0701,
+    "hierarchical_sales/D": -0.068,
+    "hospital/M": 0.0798,
+    "jena_weather/H": -0.011,
+    "kdd_cup_2018/H": 0.1615,
+    "m4_monthly/M": 0.1526,
+    "m4_quarterly/Q": -0.0018,
+    "m4_weekly/W": -0.0951,
+    "restaurant/D": 0.0251,
+    "saugeenday/D": 0.5833,
+    "solar/H": 0.0429,
+    "us_births/D": 0.0655
+   },
+   "configs_positive": 12
   }
  },
  "chronos-bolt-small_M4": {
@@ -242,7 +284,28 @@
    "pit_real": {
     "var": 0.0786,
     "outside_10_90": 0.1693
-   }
+   },
+   "configs_nem_q": {
+    "LOOP_SEATTLE/H": -0.1068,
+    "bitbrains_fast_storage/H": 0.7571,
+    "bizitobs_l2c/H": 0.3896,
+    "car_parts/M": 0.9971,
+    "covid_deaths/D": 0.9659,
+    "electricity/H": 1.1254,
+    "ett1/H": 0.2319,
+    "hierarchical_sales/D": 5.9526,
+    "hospital/M": 0.2226,
+    "jena_weather/H": 0.2062,
+    "kdd_cup_2018/H": 0.1511,
+    "m4_monthly/M": 0.2761,
+    "m4_quarterly/Q": 0.0794,
+    "m4_weekly/W": 0.0728,
+    "restaurant/D": 1.3469,
+    "saugeenday/D": 0.6217,
+    "solar/H": -1.3514,
+    "us_births/D": 7.0941
+   },
+   "configs_positive": 16
   }
  },
  "chronos-2_M4": {
@@ -324,7 +387,28 @@
    "pit_real": {
     "var": 0.0931,
     "outside_10_90": 0.2247
-   }
+   },
+   "configs_nem_q": {
+    "LOOP_SEATTLE/H": 1.4178,
+    "bitbrains_fast_storage/H": 0.2111,
+    "bizitobs_l2c/H": 0.1183,
+    "car_parts/M": 2.8906,
+    "covid_deaths/D": 0.0253,
+    "electricity/H": 0.8546,
+    "ett1/H": 0.3914,
+    "hierarchical_sales/D": 8.074,
+    "hospital/M": 0.3342,
+    "jena_weather/H": 0.1364,
+    "kdd_cup_2018/H": -0.0065,
+    "m4_monthly/M": 0.1469,
+    "m4_quarterly/Q": 0.0318,
+    "m4_weekly/W": -0.1102,
+    "restaurant/D": 0.2306,
+    "saugeenday/D": 0.3972,
+    "solar/H": -1.2805,
+    "us_births/D": 4.1619
+   },
+   "configs_positive": 15
   }
  },
  "tirex_M4": {
@@ -406,7 +490,28 @@
    "pit_real": {
     "var": 0.08,
     "outside_10_90": 0.1796
-   }
+   },
+   "configs_nem_q": {
+    "LOOP_SEATTLE/H": 0.061,
+    "bitbrains_fast_storage/H": 0.6867,
+    "bizitobs_l2c/H": -0.079,
+    "car_parts/M": 2.4616,
+    "covid_deaths/D": 0.6433,
+    "electricity/H": 0.3027,
+    "ett1/H": 0.4917,
+    "hierarchical_sales/D": 1.7661,
+    "hospital/M": 0.3437,
+    "jena_weather/H": 0.0389,
+    "kdd_cup_2018/H": 0.0593,
+    "m4_monthly/M": 0.0589,
+    "m4_quarterly/Q": -0.0953,
+    "m4_weekly/W": -0.0936,
+    "restaurant/D": 1.7344,
+    "saugeenday/D": 0.3354,
+    "solar/H": 8.6398,
+    "us_births/D": 1.1211
+   },
+   "configs_positive": 15
   }
  },
  "timesfm-2.5_M4": {
@@ -488,7 +593,28 @@
    "pit_real": {
     "var": 0.0871,
     "outside_10_90": 0.2041
-   }
+   },
+   "configs_nem_q": {
+    "LOOP_SEATTLE/H": 6.1245,
+    "bitbrains_fast_storage/H": 0.3668,
+    "bizitobs_l2c/H": 0.5222,
+    "car_parts/M": 1.0243,
+    "covid_deaths/D": 0.4305,
+    "electricity/H": 2.733,
+    "ett1/H": 0.8743,
+    "hierarchical_sales/D": 3.1416,
+    "hospital/M": 0.2819,
+    "jena_weather/H": 0.9692,
+    "kdd_cup_2018/H": 0.4614,
+    "m4_monthly/M": 0.2269,
+    "m4_quarterly/Q": 0.3555,
+    "m4_weekly/W": 0.1165,
+    "restaurant/D": 0.5525,
+    "saugeenday/D": 0.9463,
+    "solar/H": -2.6172,
+    "us_births/D": -6.8309
+   },
+   "configs_positive": 16
   }
  },
  "moirai-2_M4": {
@@ -570,7 +696,876 @@
    "pit_real": {
     "var": 0.0912,
     "outside_10_90": 0.2366
-   }
+   },
+   "configs_nem_q": {
+    "LOOP_SEATTLE/H": 2.5503,
+    "bitbrains_fast_storage/H": 0.8599,
+    "bizitobs_l2c/H": 1.0234,
+    "car_parts/M": 1.5806,
+    "covid_deaths/D": -0.4717,
+    "electricity/H": 1.4831,
+    "ett1/H": 0.5149,
+    "hierarchical_sales/D": -5.1213,
+    "hospital/M": 0.303,
+    "jena_weather/H": 0.3884,
+    "kdd_cup_2018/H": -0.1238,
+    "m4_monthly/M": -0.1527,
+    "m4_quarterly/Q": -0.1162,
+    "m4_weekly/W": -0.3161,
+    "restaurant/D": 0.9187,
+    "saugeenday/D": 0.0129,
+    "solar/H": -1.421,
+    "us_births/D": 4.649
+   },
+   "configs_positive": 11
+  }
+ },
+ "five_tsfms_M4": {
+  "configs_nem_q": {
+   "LOOP_SEATTLE/H": 0.5724,
+   "bitbrains_fast_storage/H": 0.5766,
+   "bizitobs_l2c/H": 0.3092,
+   "car_parts/M": 1.7202,
+   "covid_deaths/D": 0.4062,
+   "electricity/H": 1.2962,
+   "ett1/H": 0.4955,
+   "hierarchical_sales/D": 10.6501,
+   "hospital/M": 0.2984,
+   "jena_weather/H": 0.3468,
+   "kdd_cup_2018/H": 0.1067,
+   "m4_monthly/M": 0.1111,
+   "m4_quarterly/Q": 0.0388,
+   "m4_weekly/W": -0.0699,
+   "restaurant/D": 0.8414,
+   "saugeenday/D": 0.4507,
+   "solar/H": -2.202,
+   "us_births/D": 5.5015
+  },
+  "configs_positive": 16,
+  "median": 0.4284
+ },
+ "rw-frozen_seed1_M4": {
+  "model": "rw-frozen",
+  "windows": 1264,
+  "paths": 4,
+  "seconds": 4.0977935791015625,
+  "first_belief_gap": 0.0,
+  "thresholds_below_tied_lowest_quantile": 0,
+  "est": {
+   "nem_q": -0.0134,
+   "nem_real": 0.2531,
+   "drift": -0.0042,
+   "beta_q": 0.0154,
+   "fcal_q": 1.017,
+   "real_minus_q": 0.2666
+  },
+  "ci_series": {
+   "nem_q": [
+    -0.038,
+    0.0133
+   ],
+   "nem_real": [
+    0.1475,
+    0.3734
+   ],
+   "real_minus_q": [
+    0.1585,
+    0.387
+   ],
+   "drift": [
+    -0.0146,
+    0.0062
+   ],
+   "beta_q": [
+    -0.0023,
+    0.0334
+   ],
+   "fcal_q": [
+    0.995,
+    1.0369
+   ]
+  },
+  "se_series": {
+   "nem_q": 0.013,
+   "drift": 0.0054
+  },
+  "ci_config": {
+   "nem_q": [
+    -0.0361,
+    0.0117
+   ],
+   "nem_real": [
+    -0.0395,
+    0.6654
+   ],
+   "real_minus_q": [
+    -0.0217,
+    0.6832
+   ],
+   "drift": [
+    -0.0131,
+    0.0048
+   ],
+   "beta_q": [
+    -0.0035,
+    0.0354
+   ],
+   "fcal_q": [
+    0.9912,
+    1.04
+   ]
+  },
+  "exploratory": {
+   "pit_self": {
+    "var": 0.085,
+    "outside_10_90": 0.2097
+   },
+   "pit_real": {
+    "var": 0.0595,
+    "outside_10_90": 0.1748
+   },
+   "configs_nem_q": {
+    "LOOP_SEATTLE/H": -0.0011,
+    "bitbrains_fast_storage/H": -0.0153,
+    "bizitobs_l2c/H": -0.0661,
+    "car_parts/M": 0.0361,
+    "covid_deaths/D": 0.1445,
+    "electricity/H": -0.0138,
+    "ett1/H": -0.0576,
+    "hierarchical_sales/D": -0.0201,
+    "hospital/M": -0.0766,
+    "jena_weather/H": -0.0816,
+    "kdd_cup_2018/H": 0.0082,
+    "m4_monthly/M": -0.0463,
+    "m4_quarterly/Q": -0.0451,
+    "m4_weekly/W": 0.0262,
+    "restaurant/D": 0.0338,
+    "saugeenday/D": 0.1232,
+    "solar/H": -0.0043,
+    "us_births/D": -0.1238
+   },
+   "configs_positive": 6
+  }
+ },
+ "rw-frozen_seed2_M4": {
+  "model": "rw-frozen",
+  "windows": 1264,
+  "paths": 4,
+  "seconds": 4.0726799964904785,
+  "first_belief_gap": 0.0,
+  "thresholds_below_tied_lowest_quantile": 0,
+  "est": {
+   "nem_q": -0.0001,
+   "nem_real": 0.2531,
+   "drift": -0.0006,
+   "beta_q": 0.0017,
+   "fcal_q": 1.0034,
+   "real_minus_q": 0.2532
+  },
+  "ci_series": {
+   "nem_q": [
+    -0.025,
+    0.0238
+   ],
+   "nem_real": [
+    0.1387,
+    0.3792
+   ],
+   "real_minus_q": [
+    0.1411,
+    0.3804
+   ],
+   "drift": [
+    -0.0113,
+    0.0108
+   ],
+   "beta_q": [
+    -0.0165,
+    0.0193
+   ],
+   "fcal_q": [
+    0.9784,
+    1.0272
+   ]
+  },
+  "se_series": {
+   "nem_q": 0.0124,
+   "drift": 0.0056
+  },
+  "ci_config": {
+   "nem_q": [
+    -0.0317,
+    0.0317
+   ],
+   "nem_real": [
+    -0.0471,
+    0.6713
+   ],
+   "real_minus_q": [
+    -0.0336,
+    0.6626
+   ],
+   "drift": [
+    -0.0121,
+    0.0102
+   ],
+   "beta_q": [
+    -0.0185,
+    0.0214
+   ],
+   "fcal_q": [
+    0.9742,
+    1.0315
+   ]
+  },
+  "exploratory": {
+   "pit_self": {
+    "var": 0.0835,
+    "outside_10_90": 0.1998
+   },
+   "pit_real": {
+    "var": 0.0595,
+    "outside_10_90": 0.1748
+   },
+   "configs_nem_q": {
+    "LOOP_SEATTLE/H": 0.0325,
+    "bitbrains_fast_storage/H": 0.0516,
+    "bizitobs_l2c/H": -0.0248,
+    "car_parts/M": -0.0394,
+    "covid_deaths/D": -0.0608,
+    "electricity/H": -0.118,
+    "ett1/H": -0.0277,
+    "hierarchical_sales/D": 0.0076,
+    "hospital/M": 0.0125,
+    "jena_weather/H": -0.0097,
+    "kdd_cup_2018/H": -0.0871,
+    "m4_monthly/M": 0.1308,
+    "m4_quarterly/Q": 0.081,
+    "m4_weekly/W": -0.0367,
+    "restaurant/D": 0.1025,
+    "saugeenday/D": 0.045,
+    "solar/H": -0.0078,
+    "us_births/D": -0.0219
+   },
+   "configs_positive": 8
+  }
+ },
+ "rw-frozen_seed3_M4": {
+  "model": "rw-frozen",
+  "windows": 1264,
+  "paths": 4,
+  "seconds": 4.081451177597046,
+  "first_belief_gap": 0.0,
+  "thresholds_below_tied_lowest_quantile": 0,
+  "est": {
+   "nem_q": 0.0137,
+   "nem_real": 0.2531,
+   "drift": 0.0007,
+   "beta_q": -0.0156,
+   "fcal_q": 0.982,
+   "real_minus_q": 0.2394
+  },
+  "ci_series": {
+   "nem_q": [
+    -0.0137,
+    0.0406
+   ],
+   "nem_real": [
+    0.1411,
+    0.3745
+   ],
+   "real_minus_q": [
+    0.1265,
+    0.3635
+   ],
+   "drift": [
+    -0.0113,
+    0.0126
+   ],
+   "beta_q": [
+    -0.0321,
+    0.0031
+   ],
+   "fcal_q": [
+    0.9572,
+    1.0054
+   ]
+  },
+  "se_series": {
+   "nem_q": 0.0135,
+   "drift": 0.0062
+  },
+  "ci_config": {
+   "nem_q": [
+    -0.0085,
+    0.0381
+   ],
+   "nem_real": [
+    -0.0644,
+    0.6876
+   ],
+   "real_minus_q": [
+    -0.0724,
+    0.6724
+   ],
+   "drift": [
+    -0.0063,
+    0.0086
+   ],
+   "beta_q": [
+    -0.0355,
+    0.0024
+   ],
+   "fcal_q": [
+    0.9542,
+    1.0042
+   ]
+  },
+  "exploratory": {
+   "pit_self": {
+    "var": 0.0841,
+    "outside_10_90": 0.2116
+   },
+   "pit_real": {
+    "var": 0.0595,
+    "outside_10_90": 0.1748
+   },
+   "configs_nem_q": {
+    "LOOP_SEATTLE/H": -0.0388,
+    "bitbrains_fast_storage/H": -0.0313,
+    "bizitobs_l2c/H": 0.13,
+    "car_parts/M": -0.0333,
+    "covid_deaths/D": -0.0273,
+    "electricity/H": -0.0198,
+    "ett1/H": -0.0658,
+    "hierarchical_sales/D": -0.035,
+    "hospital/M": 0.0583,
+    "jena_weather/H": 0.0296,
+    "kdd_cup_2018/H": -0.0018,
+    "m4_monthly/M": 0.0331,
+    "m4_quarterly/Q": 0.0689,
+    "m4_weekly/W": 0.0234,
+    "restaurant/D": 0.0358,
+    "saugeenday/D": 0.3044,
+    "solar/H": 0.0477,
+    "us_births/D": 0.228
+   },
+   "configs_positive": 10
+  }
+ },
+ "rw-frozen_seed4_M4": {
+  "model": "rw-frozen",
+  "windows": 1264,
+  "paths": 4,
+  "seconds": 4.080108880996704,
+  "first_belief_gap": 0.0,
+  "thresholds_below_tied_lowest_quantile": 0,
+  "est": {
+   "nem_q": 0.0102,
+   "nem_real": 0.2531,
+   "drift": -0.0048,
+   "beta_q": -0.009,
+   "fcal_q": 0.992,
+   "real_minus_q": 0.2429
+  },
+  "ci_series": {
+   "nem_q": [
+    -0.0153,
+    0.0363
+   ],
+   "nem_real": [
+    0.1485,
+    0.3751
+   ],
+   "real_minus_q": [
+    0.1337,
+    0.3631
+   ],
+   "drift": [
+    -0.0161,
+    0.0064
+   ],
+   "beta_q": [
+    -0.0255,
+    0.0085
+   ],
+   "fcal_q": [
+    0.9687,
+    1.0171
+   ]
+  },
+  "se_series": {
+   "nem_q": 0.0131,
+   "drift": 0.0058
+  },
+  "ci_config": {
+   "nem_q": [
+    -0.0131,
+    0.0322
+   ],
+   "nem_real": [
+    -0.0539,
+    0.6783
+   ],
+   "real_minus_q": [
+    -0.0618,
+    0.6737
+   ],
+   "drift": [
+    -0.015,
+    0.0056
+   ],
+   "beta_q": [
+    -0.025,
+    0.0082
+   ],
+   "fcal_q": [
+    0.9727,
+    1.0119
+   ]
+  },
+  "exploratory": {
+   "pit_self": {
+    "var": 0.0818,
+    "outside_10_90": 0.1901
+   },
+   "pit_real": {
+    "var": 0.0595,
+    "outside_10_90": 0.1748
+   },
+   "configs_nem_q": {
+    "LOOP_SEATTLE/H": 0.0791,
+    "bitbrains_fast_storage/H": 0.033,
+    "bizitobs_l2c/H": 0.0363,
+    "car_parts/M": 0.0137,
+    "covid_deaths/D": -0.006,
+    "electricity/H": -0.07,
+    "ett1/H": 0.0207,
+    "hierarchical_sales/D": -0.0023,
+    "hospital/M": 0.0217,
+    "jena_weather/H": 0.0602,
+    "kdd_cup_2018/H": 0.0434,
+    "m4_monthly/M": 0.0144,
+    "m4_quarterly/Q": 0.0694,
+    "m4_weekly/W": -0.081,
+    "restaurant/D": 0.0267,
+    "saugeenday/D": -0.0608,
+    "solar/H": -0.0419,
+    "us_births/D": -0.1848
+   },
+   "configs_positive": 11
+  }
+ },
+ "rw-frozen_seed5_M4": {
+  "model": "rw-frozen",
+  "windows": 1264,
+  "paths": 4,
+  "seconds": 4.199532747268677,
+  "first_belief_gap": 0.0,
+  "thresholds_below_tied_lowest_quantile": 0,
+  "est": {
+   "nem_q": 0.0096,
+   "nem_real": 0.2531,
+   "drift": -0.0019,
+   "beta_q": -0.004,
+   "fcal_q": 1.0016,
+   "real_minus_q": 0.2435
+  },
+  "ci_series": {
+   "nem_q": [
+    -0.0152,
+    0.0337
+   ],
+   "nem_real": [
+    0.14,
+    0.375
+   ],
+   "real_minus_q": [
+    0.1295,
+    0.3676
+   ],
+   "drift": [
+    -0.0136,
+    0.0092
+   ],
+   "beta_q": [
+    -0.0196,
+    0.0125
+   ],
+   "fcal_q": [
+    0.9779,
+    1.0255
+   ]
+  },
+  "se_series": {
+   "nem_q": 0.0125,
+   "drift": 0.0059
+  },
+  "ci_config": {
+   "nem_q": [
+    -0.0156,
+    0.0343
+   ],
+   "nem_real": [
+    -0.0538,
+    0.6857
+   ],
+   "real_minus_q": [
+    -0.0733,
+    0.6825
+   ],
+   "drift": [
+    -0.0134,
+    0.0096
+   ],
+   "beta_q": [
+    -0.0148,
+    0.0061
+   ],
+   "fcal_q": [
+    0.9802,
+    1.0265
+   ]
+  },
+  "exploratory": {
+   "pit_self": {
+    "var": 0.0838,
+    "outside_10_90": 0.1972
+   },
+   "pit_real": {
+    "var": 0.0595,
+    "outside_10_90": 0.1748
+   },
+   "configs_nem_q": {
+    "LOOP_SEATTLE/H": 0.061,
+    "bitbrains_fast_storage/H": 0.0515,
+    "bizitobs_l2c/H": 0.0252,
+    "car_parts/M": -0.0757,
+    "covid_deaths/D": 0.038,
+    "electricity/H": -0.0061,
+    "ett1/H": -0.008,
+    "hierarchical_sales/D": 0.0582,
+    "hospital/M": 0.0133,
+    "jena_weather/H": 0.0763,
+    "kdd_cup_2018/H": -0.0037,
+    "m4_monthly/M": -0.0728,
+    "m4_quarterly/Q": 0.0142,
+    "m4_weekly/W": -0.0741,
+    "restaurant/D": 0.1004,
+    "saugeenday/D": 0.1287,
+    "solar/H": -0.0401,
+    "us_births/D": 0.0417
+   },
+   "configs_positive": 11
+  }
+ },
+ "rw-frozen_seed1_M16": {
+  "model": "rw-frozen",
+  "windows": 1264,
+  "paths": 16,
+  "seconds": 16.24877119064331,
+  "first_belief_gap": 0.0,
+  "thresholds_below_tied_lowest_quantile": 0,
+  "est": {
+   "nem_q": -0.0068,
+   "nem_real": 0.2531,
+   "drift": 0.0002,
+   "beta_q": 0.0045,
+   "fcal_q": 1.0022,
+   "real_minus_q": 0.26
+  },
+  "ci_series": {
+   "nem_q": [
+    -0.0193,
+    0.0055
+   ],
+   "nem_real": [
+    0.1446,
+    0.3762
+   ],
+   "real_minus_q": [
+    0.1485,
+    0.3842
+   ],
+   "drift": [
+    -0.0057,
+    0.0058
+   ],
+   "beta_q": [
+    -0.0043,
+    0.0124
+   ],
+   "fcal_q": [
+    0.9897,
+    1.0133
+   ]
+  },
+  "se_series": {
+   "nem_q": 0.0062,
+   "drift": 0.0029
+  },
+  "ci_config": {
+   "nem_q": [
+    -0.02,
+    0.0049
+   ],
+   "nem_real": [
+    -0.0579,
+    0.6745
+   ],
+   "real_minus_q": [
+    -0.053,
+    0.683
+   ],
+   "drift": [
+    -0.0042,
+    0.0048
+   ],
+   "beta_q": [
+    -0.0043,
+    0.013
+   ],
+   "fcal_q": [
+    0.9914,
+    1.011
+   ]
+  },
+  "exploratory": {
+   "pit_self": {
+    "var": 0.0838,
+    "outside_10_90": 0.2013
+   },
+   "pit_real": {
+    "var": 0.0595,
+    "outside_10_90": 0.1748
+   },
+   "configs_nem_q": {
+    "LOOP_SEATTLE/H": 0.0386,
+    "bitbrains_fast_storage/H": -0.0281,
+    "bizitobs_l2c/H": -0.0186,
+    "car_parts/M": -0.0059,
+    "covid_deaths/D": 0.0177,
+    "electricity/H": -0.0027,
+    "ett1/H": 0.0306,
+    "hierarchical_sales/D": -0.0355,
+    "hospital/M": 0.01,
+    "jena_weather/H": -0.0471,
+    "kdd_cup_2018/H": 0.0066,
+    "m4_monthly/M": 0.0021,
+    "m4_quarterly/Q": 0.0116,
+    "m4_weekly/W": -0.0302,
+    "restaurant/D": 0.0087,
+    "saugeenday/D": -0.021,
+    "solar/H": -0.0424,
+    "us_births/D": -0.0834
+   },
+   "configs_positive": 8
+  }
+ },
+ "rw-frozen_seed2_M16": {
+  "model": "rw-frozen",
+  "windows": 1264,
+  "paths": 16,
+  "seconds": 16.56692910194397,
+  "first_belief_gap": 0.0,
+  "thresholds_below_tied_lowest_quantile": 0,
+  "est": {
+   "nem_q": -0.0047,
+   "nem_real": 0.2531,
+   "drift": -0.0011,
+   "beta_q": 0.0063,
+   "fcal_q": 1.0078,
+   "real_minus_q": 0.2578
+  },
+  "ci_series": {
+   "nem_q": [
+    -0.0167,
+    0.0076
+   ],
+   "nem_real": [
+    0.1491,
+    0.3773
+   ],
+   "real_minus_q": [
+    0.153,
+    0.3818
+   ],
+   "drift": [
+    -0.007,
+    0.0045
+   ],
+   "beta_q": [
+    -0.0023,
+    0.015
+   ],
+   "fcal_q": [
+    0.996,
+    1.0197
+   ]
+  },
+  "se_series": {
+   "nem_q": 0.0063,
+   "drift": 0.0029
+  },
+  "ci_config": {
+   "nem_q": [
+    -0.0162,
+    0.0077
+   ],
+   "nem_real": [
+    -0.0546,
+    0.6655
+   ],
+   "real_minus_q": [
+    -0.0463,
+    0.6742
+   ],
+   "drift": [
+    -0.007,
+    0.0052
+   ],
+   "beta_q": [
+    -0.0042,
+    0.0164
+   ],
+   "fcal_q": [
+    0.9914,
+    1.0238
+   ]
+  },
+  "exploratory": {
+   "pit_self": {
+    "var": 0.0835,
+    "outside_10_90": 0.2012
+   },
+   "pit_real": {
+    "var": 0.0595,
+    "outside_10_90": 0.1748
+   },
+   "configs_nem_q": {
+    "LOOP_SEATTLE/H": -0.0039,
+    "bitbrains_fast_storage/H": 0.0031,
+    "bizitobs_l2c/H": -0.0366,
+    "car_parts/M": 0.0144,
+    "covid_deaths/D": -0.0441,
+    "electricity/H": -0.016,
+    "ett1/H": 0.0223,
+    "hierarchical_sales/D": -0.0248,
+    "hospital/M": -0.0119,
+    "jena_weather/H": -0.0253,
+    "kdd_cup_2018/H": 0.0121,
+    "m4_monthly/M": -0.0003,
+    "m4_quarterly/Q": 0.0306,
+    "m4_weekly/W": 0.0336,
+    "restaurant/D": -0.0381,
+    "saugeenday/D": 0.064,
+    "solar/H": -0.0261,
+    "us_births/D": 0.1925
+   },
+   "configs_positive": 8
+  }
+ },
+ "rw-frozen_seed3_M16": {
+  "model": "rw-frozen",
+  "windows": 1264,
+  "paths": 16,
+  "seconds": 16.128719568252563,
+  "first_belief_gap": 0.0,
+  "thresholds_below_tied_lowest_quantile": 0,
+  "est": {
+   "nem_q": -0.0033,
+   "nem_real": 0.2531,
+   "drift": 0.0011,
+   "beta_q": 0.0015,
+   "fcal_q": 0.9997,
+   "real_minus_q": 0.2564
+  },
+  "ci_series": {
+   "nem_q": [
+    -0.0154,
+    0.0101
+   ],
+   "nem_real": [
+    0.1444,
+    0.3741
+   ],
+   "real_minus_q": [
+    0.1452,
+    0.375
+   ],
+   "drift": [
+    -0.0041,
+    0.0067
+   ],
+   "beta_q": [
+    -0.0078,
+    0.0104
+   ],
+   "fcal_q": [
+    0.9873,
+    1.0112
+   ]
+  },
+  "se_series": {
+   "nem_q": 0.0064,
+   "drift": 0.0028
+  },
+  "ci_config": {
+   "nem_q": [
+    -0.0148,
+    0.0091
+   ],
+   "nem_real": [
+    -0.0568,
+    0.6825
+   ],
+   "real_minus_q": [
+    -0.0524,
+    0.6811
+   ],
+   "drift": [
+    -0.0045,
+    0.0063
+   ],
+   "beta_q": [
+    -0.0079,
+    0.0109
+   ],
+   "fcal_q": [
+    0.9868,
+    1.0128
+   ]
+  },
+  "exploratory": {
+   "pit_self": {
+    "var": 0.0838,
+    "outside_10_90": 0.2018
+   },
+   "pit_real": {
+    "var": 0.0595,
+    "outside_10_90": 0.1748
+   },
+   "configs_nem_q": {
+    "LOOP_SEATTLE/H": 0.0024,
+    "bitbrains_fast_storage/H": 0.0189,
+    "bizitobs_l2c/H": -0.0166,
+    "car_parts/M": -0.0088,
+    "covid_deaths/D": -0.0374,
+    "electricity/H": -0.0298,
+    "ett1/H": 0.0378,
+    "hierarchical_sales/D": 0.0193,
+    "hospital/M": -0.0102,
+    "jena_weather/H": 0.0299,
+    "kdd_cup_2018/H": 0.0074,
+    "m4_monthly/M": -0.0421,
+    "m4_quarterly/Q": -0.0099,
+    "m4_weekly/W": -0.0346,
+    "restaurant/D": -0.0174,
+    "saugeenday/D": 0.0208,
+    "solar/H": 0.0243,
+    "us_births/D": 0.1316
+   },
+   "configs_positive": 9
   }
  }
 }

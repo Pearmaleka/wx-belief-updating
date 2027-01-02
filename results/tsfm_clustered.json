@@ -1,0 +1,546 @@
+{
+ "n_windows": 1264,
+ "n_series": 659,
+ "n_configs": 18,
+ "B": 2000,
+ "seed": 20270102,
+ "models": {
+  "chronos-bolt-small": {
+   "nem": 0.276,
+   "ci_series": [
+    0.1272,
+    0.4544
+   ],
+   "ci_config": [
+    0.0504,
+    0.5938
+   ],
+   "beta": {
+    "est": 0.0269,
+    "ci_series": [
+     -0.0611,
+     0.1153
+    ]
+   },
+   "tail_share": 0.3973,
+   "mid": {
+    "nem": 0.2272,
+    "ci_series": [
+     0.105,
+     0.373
+    ],
+    "steps_kept": 0.6216,
+    "minus_ets": {
+     "est": 0.3214,
+     "ci_series": [
+      0.1897,
+      0.4653
+     ]
+    }
+   },
+   "per_config": {
+    "LOOP_SEATTLE/H": -0.5349,
+    "bitbrains_fast_storage/H": 1.473,
+    "bizitobs_l2c/H": 0.1921,
+    "car_parts/M": 2.244,
+    "covid_deaths/D": -0.4181,
+    "electricity/H": 1.2797,
+    "ett1/H": -0.2242,
+    "hierarchical_sales/D": 0.6888,
+    "hospital/M": 0.4757,
+    "jena_weather/H": 0.5317,
+    "kdd_cup_2018/H": 0.1964,
+    "m4_monthly/M": 0.0316,
+    "m4_quarterly/Q": 0.1927,
+    "m4_weekly/W": 0.3994,
+    "restaurant/D": -0.1787,
+    "saugeenday/D": 0.3323,
+    "solar/H": -1.3659,
+    "us_births/D": -8.1929
+   },
+   "minus_ets": {
+    "est": 0.2722,
+    "ci_series": [
+     0.0923,
+     0.4529
+    ],
+    "ci_config": [
+     0.0339,
+     0.4911
+    ]
+   },
+   "loo_config_min_gap": {
+    "gap": 0.2181,
+    "left_out": "kdd_cup_2018/H"
+   },
+   "configs_above_ets": 9,
+   "configs_not_above_ets": [
+    "LOOP_SEATTLE/H",
+    "car_parts/M",
+    "electricity/H",
+    "ett1/H",
+    "hospital/M",
+    "m4_monthly/M",
+    "restaurant/D",
+    "solar/H",
+    "us_births/D"
+   ],
+   "spearman_with_random_walk": 0.327
+  },
+  "chronos-2": {
+   "nem": 0.3641,
+   "ci_series": [
+    0.2066,
+    0.5453
+   ],
+   "ci_config": [
+    0.0925,
+    0.7527
+   ],
+   "beta": {
+    "est": -0.0684,
+    "ci_series": [
+     -0.1342,
+     0.0057
+    ]
+   },
+   "tail_share": 0.4489,
+   "mid": {
+    "nem": 0.1788,
+    "ci_series": [
+     0.0684,
+     0.2948
+    ],
+    "steps_kept": 0.5718,
+    "minus_ets": {
+     "est": 0.2729,
+     "ci_series": [
+      0.1636,
+      0.388
+     ]
+    }
+   },
+   "per_config": {
+    "LOOP_SEATTLE/H": -0.3396,
+    "bitbrains_fast_storage/H": 0.9847,
+    "bizitobs_l2c/H": 0.4376,
+    "car_parts/M": 14.6423,
+    "covid_deaths/D": -0.1713,
+    "electricity/H": 0.7026,
+    "ett1/H": -0.1015,
+    "hierarchical_sales/D": 1.8705,
+    "hospital/M": 0.3171,
+    "jena_weather/H": 1.0267,
+    "kdd_cup_2018/H": 0.0376,
+    "m4_monthly/M": 0.0864,
+    "m4_quarterly/Q": -0.103,
+    "m4_weekly/W": 0.4401,
+    "restaurant/D": -0.3657,
+    "saugeenday/D": 0.0328,
+    "solar/H": -1.2941,
+    "us_births/D": 2.6357
+   },
+   "minus_ets": {
+    "est": 0.3603,
+    "ci_series": [
+     0.1815,
+     0.5392
+    ],
+    "ci_config": [
+     0.0884,
+     0.6838
+    ]
+   },
+   "loo_config_min_gap": {
+    "gap": 0.2624,
+    "left_out": "jena_weather/H"
+   },
+   "configs_above_ets": 12,
+   "configs_not_above_ets": [
+    "LOOP_SEATTLE/H",
+    "electricity/H",
+    "hospital/M",
+    "m4_monthly/M",
+    "restaurant/D",
+    "solar/H"
+   ],
+   "spearman_with_random_walk": 0.525
+  },
+  "tirex": {
+   "nem": 0.4106,
+   "ci_series": [
+    0.2693,
+    0.5719
+   ],
+   "ci_config": [
+    0.0878,
+    0.9885
+   ],
+   "beta": {
+    "est": -0.0789,
+    "ci_series": [
+     -0.1392,
+     -0.0133
+    ]
+   },
+   "tail_share": 0.4244,
+   "mid": {
+    "nem": 0.2134,
+    "ci_series": [
+     0.1121,
+     0.324
+    ],
+    "steps_kept": 0.5993,
+    "minus_ets": {
+     "est": 0.3076,
+     "ci_series": [
+      0.1951,
+      0.4205
+     ]
+    }
+   },
+   "per_config": {
+    "LOOP_SEATTLE/H": -0.4358,
+    "bitbrains_fast_storage/H": 1.5592,
+    "bizitobs_l2c/H": 0.3983,
+    "car_parts/M": 7.0739,
+    "covid_deaths/D": 0.0155,
+    "electricity/H": 0.9503,
+    "ett1/H": -0.0407,
+    "hierarchical_sales/D": 0.7852,
+    "hospital/M": 0.263,
+    "jena_weather/H": 0.4943,
+    "kdd_cup_2018/H": 0.0391,
+    "m4_monthly/M": -0.0122,
+    "m4_quarterly/Q": -0.0335,
+    "m4_weekly/W": 0.1839,
+    "restaurant/D": -0.0755,
+    "saugeenday/D": 0.3995,
+    "solar/H": 3.0834,
+    "us_births/D": -2.094
+   },
+   "minus_ets": {
+    "est": 0.4067,
+    "ci_series": [
+     0.2349,
+     0.571
+    ],
+    "ci_config": [
+     0.0902,
+     0.8639
+    ]
+   },
+   "loo_config_min_gap": {
+    "gap": 0.2468,
+    "left_out": "car_parts/M"
+   },
+   "configs_above_ets": 12,
+   "configs_not_above_ets": [
+    "LOOP_SEATTLE/H",
+    "electricity/H",
+    "hospital/M",
+    "m4_monthly/M",
+    "restaurant/D",
+    "us_births/D"
+   ],
+   "spearman_with_random_walk": -0.063
+  },
+  "timesfm-2.5": {
+   "nem": 0.6249,
+   "ci_series": [
+    0.4106,
+    0.8889
+   ],
+   "ci_config": [
+    0.2223,
+    1.5365
+   ],
+   "beta": {
+    "est": -0.0896,
+    "ci_series": [
+     -0.1568,
+     -0.0164
+    ]
+   },
+   "tail_share": 0.406,
+   "mid": {
+    "nem": 0.2365,
+    "ci_series": [
+     0.1198,
+     0.3627
+    ],
+    "steps_kept": 0.6136,
+    "minus_ets": {
+     "est": 0.3306,
+     "ci_series": [
+      0.2142,
+      0.4539
+     ]
+    }
+   },
+   "per_config": {
+    "LOOP_SEATTLE/H": -0.0412,
+    "bitbrains_fast_storage/H": 1.1765,
+    "bizitobs_l2c/H": 1.165,
+    "car_parts/M": 9.1358,
+    "covid_deaths/D": 0.3998,
+    "electricity/H": 1.5443,
+    "ett1/H": -0.041,
+    "hierarchical_sales/D": 0.2877,
+    "hospital/M": 0.02,
+    "jena_weather/H": 1.2047,
+    "kdd_cup_2018/H": 0.0214,
+    "m4_monthly/M": -0.0159,
+    "m4_quarterly/Q": 0.0075,
+    "m4_weekly/W": 0.333,
+    "restaurant/D": -0.3695,
+    "saugeenday/D": 0.3115,
+    "solar/H": -1.5754,
+    "us_births/D": -1.456
+   },
+   "minus_ets": {
+    "est": 0.6211,
+    "ci_series": [
+     0.3882,
+     0.872
+    ],
+    "ci_config": [
+     0.2173,
+     1.4844
+    ]
+   },
+   "loo_config_min_gap": {
+    "gap": 0.4817,
+    "left_out": "solar/H"
+   },
+   "configs_above_ets": 12,
+   "configs_not_above_ets": [
+    "hierarchical_sales/D",
+    "hospital/M",
+    "m4_monthly/M",
+    "restaurant/D",
+    "solar/H",
+    "us_births/D"
+   ],
+   "spearman_with_random_walk": 0.003
+  },
+  "moirai-2": {
+   "nem": 0.7898,
+   "ci_series": [
+    0.5536,
+    1.0844
+   ],
+   "ci_config": [
+    0.3003,
+    1.6558
+   ],
+   "beta": {
+    "est": -0.0722,
+    "ci_series": [
+     -0.145,
+     -0.0039
+    ]
+   },
+   "tail_share": 0.4623,
+   "mid": {
+    "nem": 0.2769,
+    "ci_series": [
+     0.1612,
+     0.4052
+    ],
+    "steps_kept": 0.5558,
+    "minus_ets": {
+     "est": 0.371,
+     "ci_series": [
+      0.2407,
+      0.4987
+     ]
+    }
+   },
+   "per_config": {
+    "LOOP_SEATTLE/H": 0.7305,
+    "bitbrains_fast_storage/H": 1.9217,
+    "bizitobs_l2c/H": 4.5041,
+    "car_parts/M": 9.5555,
+    "covid_deaths/D": -0.1293,
+    "electricity/H": 4.4902,
+    "ett1/H": 0.4744,
+    "hierarchical_sales/D": -12.731,
+    "hospital/M": 0.1958,
+    "jena_weather/H": 1.6101,
+    "kdd_cup_2018/H": 0.0307,
+    "m4_monthly/M": -0.0335,
+    "m4_quarterly/Q": 0.0356,
+    "m4_weekly/W": 0.652,
+    "restaurant/D": -0.2969,
+    "saugeenday/D": 0.4735,
+    "solar/H": -1.2628,
+    "us_births/D": -3.6455
+   },
+   "minus_ets": {
+    "est": 0.786,
+    "ci_series": [
+     0.538,
+     1.0583
+    ],
+    "ci_config": [
+     0.3223,
+     1.5587
+    ]
+   },
+   "loo_config_min_gap": {
+    "gap": 0.6663,
+    "left_out": "car_parts/M"
+   },
+   "configs_above_ets": 12,
+   "configs_not_above_ets": [
+    "hierarchical_sales/D",
+    "hospital/M",
+    "m4_monthly/M",
+    "restaurant/D",
+    "solar/H",
+    "us_births/D"
+   ],
+   "spearman_with_random_walk": -0.053
+  },
+  "auto-ets": {
+   "nem": 0.0038,
+   "ci_series": [
+    -0.1167,
+    0.1585
+   ],
+   "ci_config": [
+    -0.1516,
+    0.2585
+   ],
+   "beta": {
+    "est": 0.163,
+    "ci_series": [
+     0.0729,
+     0.2524
+    ]
+   },
+   "tail_share": 0.2338,
+   "mid": {
+    "nem": -0.0941,
+    "ci_series": [
+     -0.1701,
+     -0.0053
+    ],
+    "steps_kept": 0.7915
+   },
+   "per_config": {
+    "LOOP_SEATTLE/H": -0.1463,
+    "bitbrains_fast_storage/H": 0.8195,
+    "bizitobs_l2c/H": -0.0554,
+    "car_parts/M": 4.6453,
+    "covid_deaths/D": -0.55,
+    "electricity/H": 1.3927,
+    "ett1/H": -0.1765,
+    "hierarchical_sales/D": 0.5683,
+    "hospital/M": 0.5006,
+    "jena_weather/H": -0.1602,
+    "kdd_cup_2018/H": -0.373,
+    "m4_monthly/M": 0.1135,
+    "m4_quarterly/Q": -0.1733,
+    "m4_weekly/W": 0.1732,
+    "restaurant/D": 0.5787,
+    "saugeenday/D": -0.2066,
+    "solar/H": -0.3748,
+    "us_births/D": -0.479
+   }
+  },
+  "random-walk": {
+   "nem": 0.2308,
+   "ci_series": [
+    0.1291,
+    0.3446
+   ],
+   "ci_config": [
+    -0.0712,
+    0.6649
+   ],
+   "beta": {
+    "est": -0.087,
+    "ci_series": [
+     -0.1406,
+     -0.0319
+    ]
+   },
+   "tail_share": 0.1515,
+   "mid": {
+    "nem": 0.1385,
+    "ci_series": [
+     0.0566,
+     0.2278
+    ],
+    "steps_kept": 0.8838,
+    "minus_ets": {
+     "est": 0.2327,
+     "ci_series": [
+      0.1397,
+      0.3321
+     ]
+    }
+   },
+   "per_config": {
+    "LOOP_SEATTLE/H": -0.2247,
+    "bitbrains_fast_storage/H": 1.0324,
+    "bizitobs_l2c/H": -0.2799,
+    "car_parts/M": 2.5028,
+    "covid_deaths/D": -0.4421,
+    "electricity/H": -0.1737,
+    "ett1/H": -0.2994,
+    "hierarchical_sales/D": 1.1353,
+    "hospital/M": 1.5385,
+    "jena_weather/H": -0.2852,
+    "kdd_cup_2018/H": -0.3477,
+    "m4_monthly/M": 0.2393,
+    "m4_quarterly/Q": 0.1931,
+    "m4_weekly/W": 0.34,
+    "restaurant/D": 2.3174,
+    "saugeenday/D": -0.1343,
+    "solar/H": -0.7374,
+    "us_births/D": 3.1895
+   },
+   "minus_ets": {
+    "est": 0.227,
+    "ci_series": [
+     0.0851,
+     0.357
+    ],
+    "ci_config": [
+     -0.0569,
+     0.554
+    ]
+   },
+   "loo_config_min_gap": {
+    "gap": 0.1473,
+    "left_out": "restaurant/D"
+   },
+   "configs_above_ets": 11,
+   "configs_not_above_ets": [
+    "LOOP_SEATTLE/H",
+    "bizitobs_l2c/H",
+    "car_parts/M",
+    "electricity/H",
+    "ett1/H",
+    "jena_weather/H",
+    "solar/H"
+   ]
+  }
+ },
+ "five_pooled": {
+  "configs_above_ets": 11,
+  "sign_test_p": 0.481,
+  "not_above": [
+   "LOOP_SEATTLE/H",
+   "electricity/H",
+   "hospital/M",
+   "m4_monthly/M",
+   "restaurant/D",
+   "solar/H",
+   "us_births/D"
+  ]
+ }
+}

@@ -150,7 +150,7 @@ def main():
 
     out = HERE.parent / "results" / "selfgen"
     out.mkdir(parents=True, exist_ok=True)
-    tag = f"{a.model}{f'_every{a.every}' if a.every > 1 else ''}_M{M}"
+    tag = f"{a.model}{f'_every{a.every}' if a.every > 1 else ''}{f'_seed{a.seed}' if a.seed else ''}_M{M}"
     np.savez_compressed(out / f"{tag}.npz", p=p.reshape(n, M, S), draws=draws.reshape(n, M, S),
                         o=(draws[:, -1] > c).astype(float).reshape(n, M), c=c.reshape(n, M)[:, 0],
                         config=np.array([w["config"] for w in ws]), series=np.array([str(w["series"]) for w in ws]),
