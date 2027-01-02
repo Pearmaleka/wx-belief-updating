@@ -7,6 +7,9 @@
 #   14: 1.4 deg on the RTX 5090 queue. That queue runs one job per user, so one 1-GPU job does kappa 1, 1.5 and the
 #       placebo init by init, then kappa 1.25; it queues its own follow-on (2 submitted jobs per user are allowed).
 #   28: 2.8 deg on the 3080 Ti queue, one job: kappa 1, 1.5 and the placebo init by init, then 0.75, then 0.5.
+#   14ti: 1.4 deg on the 3080 Ti queue (120 h), into ~/ngcm_fp32ti: the RTX 5090 decodes a different lead-0 state at
+#       any matmul precision (notes/deviations.md, entry 6), the 3080 Ti reproduces WeatherBench2. Same arms and order
+#       as 14; about 27 min per init and arm, so kappa 1, 1.5 and the placebo take about 5 days.
 # Same design and rng keys as ~/ngcm_kappa and ~/ngcm28_kappa; outputs ~/ngcm_fp32/<arm>/ and ~/ngcm28_fp32/<arm>/.
 # Finished inits are skipped, so a job cut by the time limit or cancelled is simply submitted again.
 set -euo pipefail
@@ -16,6 +19,10 @@ common=(--start 2020-01-01 --end 2020-03-31 --members 16 --days 10 --matmul-prec
 if [ "$which" = 14 ] || [ "$which" = all ]; then
   sbatch --job-name=fp32-14 --export=ALL,KAPPA_OUT="$HOME/ngcm_fp32" gpu/slurm_studenthpc.sh "${common[@]}" \
     --kappas 1 1.5 1.25 --placebo 1.5 --placebo-first
+fi
+if [ "$which" = 14ti ]; then
+  sbatch --job-name=fp32-14ti --partition=h07gpuq1 --time=120:00:00 --export=ALL,KAPPA_OUT="$HOME/ngcm_fp32ti" \
+    gpu/slurm_studenthpc.sh "${common[@]}" --kappas 1 1.5 1.25 --placebo 1.5 --placebo-first
 fi
 if [ "$which" = 28 ] || [ "$which" = all ]; then
   sbatch --job-name=fp32-28 --partition=h07gpuq1 --time=36:00:00 --export=ALL,KAPPA_OUT="$HOME/ngcm28_fp32" \
