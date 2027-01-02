@@ -1,7 +1,8 @@
 """Exploratory tail-rule check of tsfm/PLAN-selfgen.md: Chronos-3-small read through nine quantile levels against
 its 103 native levels, on the same windows, paths and uniforms (tsfm/selfgen_dense.py).
 
-    python3 -I tsfm/selfgen_dense_compare.py [--every 4]      # writes results/selfgen_dense_compare.json
+    python3 -I tsfm/selfgen_dense_compare.py [--every 4] [--model chronos-3-small|chronos-2]
+writes results/selfgen_dense_compare.json (Chronos-3-small) or results/selfgen_dense_compare_<model>.json
 
 With native levels only 0.2% of the predictive mass lies in the extrapolated tails, against 20% with nine. If the
 tail rule drove the self-generated result, NEM_Q would change between the two readings of the same model.
@@ -26,10 +27,11 @@ RES = SA.RES
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--every", type=int, default=4)
+    ap.add_argument("--model", default="chronos-3-small", choices=["chronos-3-small", "chronos-2"])
     a = ap.parse_args()
     suffix = f"_every{a.every}" if a.every > 1 else ""
-    z = {lv: np.load(RES / "selfgen" / f"chronos-3-small-{lv}{suffix}_M4.npz") for lv in ("nine", "native")}
-    zr = {lv: np.load(RES / "selfgen" / f"chronos-3-small-{lv}{suffix}_real.npz") for lv in ("nine", "native")}
+    z = {lv: np.load(RES / "selfgen" / f"{a.model}-{lv}{suffix}_M4.npz") for lv in ("nine", "native")}
+    zr = {lv: np.load(RES / "selfgen" / f"{a.model}-{lv}{suffix}_real.npz") for lv in ("nine", "native")}
     assert (z["nine"]["series"] == z["native"]["series"]).all()
     series = np.char.add(np.char.add(z["nine"]["config"].astype(str), "|"), z["nine"]["series"].astype(str))
     rng = np.random.default_rng(zlib.crc32(b"dense-compare"))
@@ -43,7 +45,7 @@ def main():
         Xr, Rr = r["X"], r["R"]
         nq, nr = (W @ Xq) / (W @ Rq), (W @ Xr) / (W @ Rr)
         draws[lv] = (nq, nr)
-        F = SA.first_cdfs(f"chronos-3-small-{lv}", a.every)
+        F = SA.first_cdfs(f"{a.model}-{lv}", a.every)
         u = [[F[i](y) for y in z[lv]["draws"][i, :, -1]] for i in range(len(F))]
         out[lv] = {"nem_q": round(float(Xq.sum() / Rq.sum()), 4), "nem_q_ci": SA.ci(nq),
                    "nem_real": round(float(Xr.sum() / Rr.sum()), 4), "nem_real_ci": SA.ci(nr),
@@ -54,7 +56,8 @@ def main():
         "nem_q_ci": SA.ci(draws["native"][0] - draws["nine"][0]),
         "nem_real": round(out["native"]["nem_real"] - out["nine"]["nem_real"], 4),
         "nem_real_ci": SA.ci(draws["native"][1] - draws["nine"][1])}
-    (RES / "selfgen_dense_compare.json").write_text(json.dumps(out, indent=1))
+    name = "selfgen_dense_compare.json" if a.model == "chronos-3-small" else f"selfgen_dense_compare_{a.model}.json"
+    (RES / name).write_text(json.dumps(out, indent=1))
     for lv in ("nine", "native"):
         o = out[lv]
         print(f"{lv:7s} NEM_Q {o['nem_q']:+.3f} {o['nem_q_ci']}  NEM_real {o['nem_real']:+.3f} {o['nem_real_ci']}"

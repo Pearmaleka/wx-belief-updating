@@ -62,4 +62,16 @@ own 8-step forecast at the first origin. Coherence gives 20%. On real data the s
   So for Chronos-Bolt, TiRex and TimesFM-2.5 the mid-range excess on their own streams is about as large as on real
   series, and much of the full-range NEM_Q of all five comes from beliefs beyond 0.1 and 0.9, where the nine-quantile
   tails are extrapolated.
-- **Still to run:** the Chronos-3-small arm with 103 quantile levels, which tests the tail rule.
+- **Tail rule (pre-registered as exploratory; `tsfm/selfgen_dense.py`, `tsfm/selfgen_dense_compare.py`,
+  `results/selfgen_dense_compare.json`).** Chronos-3-small on every 4th window (316 x 4 paths, same uniforms), read
+  through the nine levels of the main study or at its 103 native levels (0.001-0.999; 0.2% of the mass beyond them),
+  with `cross_learning=False`. On real series the two readings agree: NEM -0.109 and -0.106 (native minus nine +0.003
+  [-0.04, +0.04]). On its own streams they do not: NEM_Q -0.04 [-0.15, +0.10] through nine levels and +0.47
+  [+0.25, +0.73] at 103 (difference +0.50 [+0.34, +0.70]); on beliefs in [0.1, 0.9] -0.03 and +0.20 [+0.07, +0.35];
+  beta_Q -0.02 and -0.09; F_cal^Q 0.92 and 1.22; own targets outside the first-origin 10-90% band 16% and 24%;
+  NEM_Q > 0 in 9 and 14 of 18 configurations. So the self-generated statistics depend on the tails that the draws come
+  from: fed its own heavier native tails, Chronos-3 moves its later beliefs far more than a coherent model would, and
+  the nine-level reading, whose probit-linear tails are Gaussian-like, hides this. For the real-series statistic the
+  tail rule does not matter. For AutoETS and the random walks the nine-level reading is exact (their predictives are
+  Gaussian); for the four TSFMs that report only nine quantiles the tails are ours. A Chronos-2 arm at its 21 native
+  levels (0.01-0.99) is running.

@@ -39,9 +39,12 @@ def parts(p, o=None, lo=None, hi=None):
     return out
 
 
+DENSE = ("chronos-3-small-", "chronos-2-")  # tags of the tail-rule arm (tsfm/selfgen_dense.py); "chronos-2" is not
+
+
 def real_beliefs(model, every):
     """Real-data beliefs on the same windows, in the same order as selfgen.windows()."""
-    if model.startswith("chronos-3-small-"):  # exploratory arm: its real stream comes from tsfm/selfgen_dense.py
+    if model.startswith(DENSE):  # exploratory arm: its real stream comes from tsfm/selfgen_dense.py
         tag = f"{model}{f'_every{every}' if every > 1 else ''}_real"
         return np.load(RES / "selfgen" / f"{tag}.npz")["p"][:, 0, :]
     ps = []
@@ -86,7 +89,7 @@ def first_cdfs(model, every):
             sd = (np.std(np.diff(x[-1000:])) + 1e-9) * np.sqrt(G.S)
             out.append(lambda y, m=x[-1], sd=sd: float(norm.cdf((y - m) / sd)))
         return out
-    if model.startswith("chronos-3-small-"):
+    if model.startswith(DENSE):
         import selfgen_dense as D
 
         z = np.load(RES / "selfgen" / f"{model}{f'_every{every}' if every > 1 else ''}_real.npz")

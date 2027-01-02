@@ -1,13 +1,15 @@
 """Exploratory arm of tsfm/PLAN-selfgen.md: how much does the tail rule matter?
 
 Chronos-3-small is run with its 103 native quantile levels (0.001-0.999), where only 0.2% of the mass lies in the
-extrapolated tails, and with the nine levels of the main study. Each set of levels gets a real stream (the next real
-point is appended) and self-generated streams (a draw from the model's one-step predictive is appended). Beliefs and
-draws use the same CDF as tsfm/selfgen.py, generalized to any set of levels. The design is otherwise that of
-tsfm/selfgen.py, with the same windows, event, seed and uniforms.
+extrapolated tails, and with the nine levels of the main study. Chronos-2, one of the five models of the main study,
+is run the same way with its 21 native levels (0.01-0.99, 2% of the mass beyond them). Each set of levels gets a
+real stream (the next real point is appended) and self-generated streams (a draw from the model's one-step predictive
+is appended). Beliefs and draws use the same CDF as tsfm/selfgen.py, generalized to any set of levels. The design is
+otherwise that of tsfm/selfgen.py, with the same windows, event, seed and uniforms.
 
-    python3 tsfm/selfgen_dense.py --levels native|nine [--real] [--paths 4] [--every 1] [--seed 0]
-writes results/selfgen/chronos-3-small-<levels>_<real|M4>.npz
+    python3 tsfm/selfgen_dense.py --levels native|nine [--model chronos-3-small|chronos-2] [--real] [--paths 4]
+        [--every 1] [--seed 0]
+writes results/selfgen/<model>-<levels>[_every<k>]_<real|M4>.npz
 """
 
 import argparse
@@ -64,12 +66,12 @@ def sample(q, u, zl):
     return float(v[k - 1] + w * (v[k] - v[k - 1]))
 
 
-def load():
+def load(model):
     import torch
     from chronos import BaseChronosPipeline
 
     torch.set_num_threads(2)
-    return BaseChronosPipeline.from_pretrained("amazon/chronos-3-small", device_map="cpu", dtype=torch.float32)
+    return BaseChronosPipeline.from_pretrained(f"amazon/{model}", device_map="cpu", dtype=torch.float32)
 
 
 def runner(pipe, levels):
@@ -79,7 +81,8 @@ def runner(pipe, levels):
         out = []
         for k in range(0, len(ctxs), 64):
             # cross_learning=False: by default Chronos-3 forecasts all series of a batch jointly, so a forecast would
-            # depend on the other windows and paths in its batch (checked: up to 45% of the scale for one window)
+            # depend on the other windows and paths in its batch (checked: up to 45% of the scale for one window);
+            # Chronos-2's default is already False, as in the main study
             q, _ = pipe.predict_quantiles([torch.tensor(x) for x in ctxs[k:k + 64]], prediction_length=S,
                                           quantile_levels=levels, cross_learning=False)
             if isinstance(q, list):
@@ -93,13 +96,14 @@ def runner(pipe, levels):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--levels", choices=["native", "nine"], required=True)
+    ap.add_argument("--model", choices=["chronos-3-small", "chronos-2"], default="chronos-3-small")
     ap.add_argument("--real", action="store_true")
     ap.add_argument("--paths", type=int, default=4)
     ap.add_argument("--every", type=int, default=1)
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
 
-    pipe = load()
+    pipe = load(a.model)
     if a.levels == "native":
         levels = [float(x) for x in pipe.model.config.chronos_config["quantiles"]]
     else:
@@ -131,12 +135,12 @@ def main():
                 nxt[r, k] = sample(q[r, 0], u[r // M, r % M, k], zl)
         if k < S - 1:
             ctx = [np.append(x, d) for x, d in zip(ctx, nxt[:, k], strict=True)]
-        print(f"chronos-3-small {a.levels} {'real' if a.real else 'self'}: origin {k + 1}/{S}, "
+        print(f"{a.model} {a.levels} {'real' if a.real else 'self'}: origin {k + 1}/{S}, "
               f"{time.time() - t0:.0f} s", flush=True)
 
     out = HERE.parent / "results" / "selfgen"
     out.mkdir(parents=True, exist_ok=True)
-    tag = f"chronos-3-small-{a.levels}{f'_every{a.every}' if a.every > 1 else ''}_{'real' if a.real else f'M{M}'}"
+    tag = f"{a.model}-{a.levels}{f'_every{a.every}' if a.every > 1 else ''}_{'real' if a.real else f'M{M}'}"
     np.savez_compressed(out / f"{tag}.npz", p=p.reshape(n, M, S), draws=nxt.reshape(n, M, S),
                         o=(nxt[:, -1] > c).astype(float).reshape(n, M), c=c.reshape(n, M)[:, 0],
                         config=np.array([w["config"] for w in ws]), series=np.array([str(w["series"]) for w in ws]),
