@@ -42,6 +42,8 @@ def run(out):
         dec = jax.jit(model.decode)(state, forcings)
         res = {f"{tag}in_{k}": np.asarray(v) for k, v in inputs.items()}
         for i, leaf in enumerate(jax.tree_util.tree_leaves(state)):
+            if jax.dtypes.issubdtype(leaf.dtype, jax.dtypes.prng_key):  # the stochastic model's key: its raw bits
+                leaf = jax.random.key_data(leaf)
             res[f"{tag}st_{i}"] = np.asarray(leaf)
         levels = np.asarray(model.data_coords.vertical.centers)
         for v, p in rk.SAVE:
