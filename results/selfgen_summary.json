@@ -1,0 +1,576 @@
+{
+ "rw-frozen_M4": {
+  "model": "rw-frozen",
+  "windows": 1264,
+  "paths": 4,
+  "seconds": 4.106850862503052,
+  "first_belief_gap": 0.0,
+  "thresholds_below_tied_lowest_quantile": 0,
+  "est": {
+   "nem_q": 0.0336,
+   "nem_real": 0.2531,
+   "drift": 0.0067,
+   "beta_q": -0.0112,
+   "fcal_q": 1.0105,
+   "real_minus_q": 0.2195
+  },
+  "ci_series": {
+   "nem_q": [
+    0.0072,
+    0.0588
+   ],
+   "nem_real": [
+    0.146,
+    0.369
+   ],
+   "real_minus_q": [
+    0.11,
+    0.341
+   ],
+   "drift": [
+    -0.0046,
+    0.0183
+   ],
+   "beta_q": [
+    -0.0267,
+    0.0057
+   ],
+   "fcal_q": [
+    0.9877,
+    1.0345
+   ]
+  },
+  "se_series": {
+   "nem_q": 0.013,
+   "drift": 0.0059
+  },
+  "ci_config": {
+   "nem_q": [
+    -0.0024,
+    0.071
+   ],
+   "nem_real": [
+    -0.0494,
+    0.6959
+   ],
+   "real_minus_q": [
+    -0.0954,
+    0.6597
+   ],
+   "drift": [
+    -0.0047,
+    0.0177
+   ],
+   "beta_q": [
+    -0.0284,
+    0.0064
+   ],
+   "fcal_q": [
+    0.9964,
+    1.0242
+   ]
+  },
+  "exploratory": {
+   "pit_self": {
+    "var": 0.0809,
+    "outside_10_90": 0.1887
+   },
+   "pit_real": {
+    "var": 0.0595,
+    "outside_10_90": 0.1748
+   }
+  }
+ },
+ "rw_M4": {
+  "model": "rw",
+  "windows": 1264,
+  "paths": 4,
+  "seconds": 4.354447603225708,
+  "first_belief_gap": 0.0,
+  "thresholds_below_tied_lowest_quantile": 0,
+  "est": {
+   "nem_q": 0.0318,
+   "nem_real": 0.2308,
+   "drift": 0.0068,
+   "beta_q": -0.0087,
+   "fcal_q": 1.0138,
+   "real_minus_q": 0.199
+  },
+  "ci_series": {
+   "nem_q": [
+    0.0064,
+    0.0583
+   ],
+   "nem_real": [
+    0.1251,
+    0.3438
+   ],
+   "real_minus_q": [
+    0.0937,
+    0.3158
+   ],
+   "drift": [
+    -0.005,
+    0.0179
+   ],
+   "beta_q": [
+    -0.0248,
+    0.0083
+   ],
+   "fcal_q": [
+    0.992,
+    1.0372
+   ]
+  },
+  "se_series": {
+   "nem_q": 0.0132,
+   "drift": 0.006
+  },
+  "ci_config": {
+   "nem_q": [
+    -0.0008,
+    0.0715
+   ],
+   "nem_real": [
+    -0.0786,
+    0.6386
+   ],
+   "real_minus_q": [
+    -0.1315,
+    0.6253
+   ],
+   "drift": [
+    -0.0048,
+    0.0183
+   ],
+   "beta_q": [
+    -0.0269,
+    0.0066
+   ],
+   "fcal_q": [
+    0.9994,
+    1.0284
+   ]
+  },
+  "exploratory": {
+   "pit_self": {
+    "var": 0.0807,
+    "outside_10_90": 0.1867
+   },
+   "pit_real": {
+    "var": 0.0595,
+    "outside_10_90": 0.1748
+   }
+  }
+ },
+ "chronos-bolt-small_M4": {
+  "model": "chronos-bolt-small",
+  "windows": 1264,
+  "paths": 4,
+  "seconds": 683.9690065383911,
+  "first_belief_gap": 3.7277826155923677e-06,
+  "thresholds_below_tied_lowest_quantile": 0,
+  "est": {
+   "nem_q": 0.3698,
+   "nem_real": 0.276,
+   "drift": 0.0108,
+   "beta_q": -0.0611,
+   "fcal_q": 1.2024,
+   "real_minus_q": -0.0937
+  },
+  "ci_series": {
+   "nem_q": [
+    0.257,
+    0.4944
+   ],
+   "nem_real": [
+    0.124,
+    0.4598
+   ],
+   "real_minus_q": [
+    -0.2531,
+    0.0828
+   ],
+   "drift": [
+    -0.0004,
+    0.0218
+   ],
+   "beta_q": [
+    -0.0977,
+    -0.0252
+   ],
+   "fcal_q": [
+    1.0907,
+    1.3212
+   ]
+  },
+  "se_series": {
+   "nem_q": 0.0606,
+   "drift": 0.0057
+  },
+  "ci_config": {
+   "nem_q": [
+    0.2145,
+    0.5942
+   ],
+   "nem_real": [
+    0.0472,
+    0.5736
+   ],
+   "real_minus_q": [
+    -0.4087,
+    0.1626
+   ],
+   "drift": [
+    -0.0119,
+    0.0326
+   ],
+   "beta_q": [
+    -0.1295,
+    0.0088
+   ],
+   "fcal_q": [
+    1.0659,
+    1.3769
+   ]
+  },
+  "exploratory": {
+   "pit_self": {
+    "var": 0.1096,
+    "outside_10_90": 0.3234
+   },
+   "pit_real": {
+    "var": 0.0786,
+    "outside_10_90": 0.1693
+   }
+  }
+ },
+ "chronos-2_M4": {
+  "model": "chronos-2",
+  "windows": 1264,
+  "paths": 4,
+  "seconds": 3044.9864134788513,
+  "first_belief_gap": 3.189279697768388e-05,
+  "thresholds_below_tied_lowest_quantile": 0,
+  "est": {
+   "nem_q": 0.2186,
+   "nem_real": 0.3641,
+   "drift": -0.0021,
+   "beta_q": -0.0671,
+   "fcal_q": 1.0551,
+   "real_minus_q": 0.1455
+  },
+  "ci_series": {
+   "nem_q": [
+    0.126,
+    0.3278
+   ],
+   "nem_real": [
+    0.2,
+    0.5432
+   ],
+   "real_minus_q": [
+    -0.0296,
+    0.3338
+   ],
+   "drift": [
+    -0.0113,
+    0.0072
+   ],
+   "beta_q": [
+    -0.1046,
+    -0.0277
+   ],
+   "fcal_q": [
+    0.957,
+    1.164
+   ]
+  },
+  "se_series": {
+   "nem_q": 0.0517,
+   "drift": 0.0047
+  },
+  "ci_config": {
+   "nem_q": [
+    0.0842,
+    0.5023
+   ],
+   "nem_real": [
+    0.0951,
+    0.7528
+   ],
+   "real_minus_q": [
+    -0.1164,
+    0.4139
+   ],
+   "drift": [
+    -0.0191,
+    0.013
+   ],
+   "beta_q": [
+    -0.1402,
+    -0.0172
+   ],
+   "fcal_q": [
+    0.9934,
+    1.1486
+   ]
+  },
+  "exploratory": {
+   "pit_self": {
+    "var": 0.1023,
+    "outside_10_90": 0.2955
+   },
+   "pit_real": {
+    "var": 0.0931,
+    "outside_10_90": 0.2247
+   }
+  }
+ },
+ "tirex_M4": {
+  "model": "tirex",
+  "windows": 1264,
+  "paths": 4,
+  "seconds": 1687.2302005290985,
+  "first_belief_gap": 4.500453676392624e-09,
+  "thresholds_below_tied_lowest_quantile": 0,
+  "est": {
+   "nem_q": 0.2756,
+   "nem_real": 0.4106,
+   "drift": 0.0039,
+   "beta_q": -0.0851,
+   "fcal_q": 1.0584,
+   "real_minus_q": 0.135
+  },
+  "ci_series": {
+   "nem_q": [
+    0.1867,
+    0.3764
+   ],
+   "nem_real": [
+    0.2663,
+    0.5682
+   ],
+   "real_minus_q": [
+    -0.0154,
+    0.292
+   ],
+   "drift": [
+    -0.0062,
+    0.0139
+   ],
+   "beta_q": [
+    -0.119,
+    -0.0496
+   ],
+   "fcal_q": [
+    0.9736,
+    1.1475
+   ]
+  },
+  "se_series": {
+   "nem_q": 0.0485,
+   "drift": 0.0052
+  },
+  "ci_config": {
+   "nem_q": [
+    0.0451,
+    0.6169
+   ],
+   "nem_real": [
+    0.0878,
+    0.983
+   ],
+   "real_minus_q": [
+    -0.1323,
+    0.4422
+   ],
+   "drift": [
+    -0.0165,
+    0.0228
+   ],
+   "beta_q": [
+    -0.156,
+    -0.0164
+   ],
+   "fcal_q": [
+    0.9557,
+    1.1859
+   ]
+  },
+  "exploratory": {
+   "pit_self": {
+    "var": 0.0903,
+    "outside_10_90": 0.233
+   },
+   "pit_real": {
+    "var": 0.08,
+    "outside_10_90": 0.1796
+   }
+  }
+ },
+ "timesfm-2.5_M4": {
+  "model": "timesfm-2.5",
+  "windows": 1264,
+  "paths": 4,
+  "seconds": 15255.648434400558,
+  "first_belief_gap": 1.813849070941842e-11,
+  "thresholds_below_tied_lowest_quantile": 65,
+  "est": {
+   "nem_q": 0.8058,
+   "nem_real": 0.6249,
+   "drift": 0.0213,
+   "beta_q": -0.1358,
+   "fcal_q": 1.3154,
+   "real_minus_q": -0.1809
+  },
+  "ci_series": {
+   "nem_q": [
+    0.6081,
+    1.0516
+   ],
+   "nem_real": [
+    0.4054,
+    0.8954
+   ],
+   "real_minus_q": [
+    -0.4214,
+    0.0663
+   ],
+   "drift": [
+    0.0106,
+    0.0327
+   ],
+   "beta_q": [
+    -0.1731,
+    -0.1
+   ],
+   "fcal_q": [
+    1.1661,
+    1.4884
+   ]
+  },
+  "se_series": {
+   "nem_q": 0.1118,
+   "drift": 0.0056
+  },
+  "ci_config": {
+   "nem_q": [
+    0.4199,
+    2.145
+   ],
+   "nem_real": [
+    0.2211,
+    1.4562
+   ],
+   "real_minus_q": [
+    -1.0233,
+    0.3074
+   ],
+   "drift": [
+    -0.0019,
+    0.0459
+   ],
+   "beta_q": [
+    -0.19,
+    -0.082
+   ],
+   "fcal_q": [
+    1.0477,
+    2.179
+   ]
+  },
+  "exploratory": {
+   "pit_self": {
+    "var": 0.1026,
+    "outside_10_90": 0.2917
+   },
+   "pit_real": {
+    "var": 0.0871,
+    "outside_10_90": 0.2041
+   }
+  }
+ },
+ "moirai-2_M4": {
+  "model": "moirai-2",
+  "windows": 1264,
+  "paths": 4,
+  "seconds": 567.7205324172974,
+  "first_belief_gap": 3.5058704828117015e-09,
+  "thresholds_below_tied_lowest_quantile": 0,
+  "est": {
+   "nem_q": 0.2509,
+   "nem_real": 0.7898,
+   "drift": 0.0185,
+   "beta_q": -0.0873,
+   "fcal_q": 1.0324,
+   "real_minus_q": 0.5389
+  },
+  "ci_series": {
+   "nem_q": [
+    0.1181,
+    0.4101
+   ],
+   "nem_real": [
+    0.5404,
+    1.0977
+   ],
+   "real_minus_q": [
+    0.3193,
+    0.7942
+   ],
+   "drift": [
+    0.008,
+    0.0294
+   ],
+   "beta_q": [
+    -0.1276,
+    -0.0431
+   ],
+   "fcal_q": [
+    0.9229,
+    1.1619
+   ]
+  },
+  "se_series": {
+   "nem_q": 0.0749,
+   "drift": 0.0055
+  },
+  "ci_config": {
+   "nem_q": [
+    -0.0054,
+    0.7176
+   ],
+   "nem_real": [
+    0.3119,
+    1.6847
+   ],
+   "real_minus_q": [
+    0.2073,
+    1.083
+   ],
+   "drift": [
+    0.0005,
+    0.0373
+   ],
+   "beta_q": [
+    -0.1736,
+    -0.0102
+   ],
+   "fcal_q": [
+    0.877,
+    1.2841
+   ]
+  },
+  "exploratory": {
+   "pit_self": {
+    "var": 0.1048,
+    "outside_10_90": 0.3194
+   },
+   "pit_real": {
+    "var": 0.0912,
+    "outside_10_90": 0.2366
+   }
+  }
+ }
+}

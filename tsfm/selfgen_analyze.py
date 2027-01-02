@@ -7,6 +7,7 @@ writes results/selfgen_summary.json.
 import json
 import pickle
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -35,6 +36,9 @@ def parts(p, o=None):
 
 def real_beliefs(model, every):
     """Real-data beliefs on the same windows, in the same order as selfgen.windows()."""
+    if model.startswith("chronos-3-small-"):  # exploratory arm: its real stream comes from tsfm/selfgen_dense.py
+        tag = f"{model}{f'_every{every}' if every > 1 else ''}_real"
+        return np.load(RES / "selfgen" / f"{tag}.npz")["p"][:, 0, :]
     ps = []
     for fname, prefix in G.HALVES:
         with open(A.ROOT / "data" / fname, "rb") as f:
@@ -65,6 +69,39 @@ def frozen_rw_real(items):
     return p[:, ::-1]
 
 
+def first_cdfs(model, every):
+    """Each window's CDF of the target at the first origin, as the stored real-run forecasts give it."""
+    from scipy.stats import norm
+
+    ws = G.windows(every)
+    if model in ("rw", "rw-frozen"):
+        out = []
+        for w in ws:
+            x = np.asarray(w["context"], float)[: len(w["context"]) - (G.S - 1)]
+            sd = (np.std(np.diff(x[-1000:])) + 1e-9) * np.sqrt(G.S)
+            out.append(lambda y, m=x[-1], sd=sd: float(norm.cdf((y - m) / sd)))
+        return out
+    if model.startswith("chronos-3-small-"):
+        import selfgen_dense as D
+
+        z = np.load(RES / "selfgen" / f"{model}{f'_every{every}' if every > 1 else ''}_real.npz")
+        zl = norm.ppf(z["levels"])
+        return [lambda y, qq=qq: D.cdf(qq, y, zl) for qq in z["q_first"]]
+    q0 = []
+    for fname, prefix in G.HALVES:
+        with open(A.ROOT / "data" / fname, "rb") as f:
+            items = pickle.load(f)
+        q = np.load(A.FC / f"{prefix}{model}.npz")["q"].reshape(-1, G.S, 9)
+        d = {it["base"]: qi[G.S - 1] for it, qi in zip(items, q, strict=True) if it["shift"] == G.S - 1}
+        q0 += [d[b] for b in sorted(d)]
+    return [lambda y, qq=qq: A.cdf_from_quantiles(qq, y) for qq in q0[::every]]
+
+
+def pit_summary(u):
+    u = np.asarray(u, float).ravel()
+    return {"var": round(float(u.var()), 4), "outside_10_90": round(float(((u < 0.1) | (u > 0.9)).mean()), 4)}
+
+
 def boot_weights(keys, rng):
     u, inv = np.unique(keys, return_inverse=True)
     W = rng.multinomial(len(u), np.full(len(u), 1.0 / len(u)), size=B).astype(float)
@@ -75,7 +112,8 @@ def ci(a):
     return [round(float(x), 4) for x in np.percentile(a, [2.5, 97.5])]
 
 
-def summarize(tag, rng):
+def summarize(tag):
+    rng = np.random.default_rng(zlib.crc32(tag.encode()))  # the same draws whatever else is analysed
     z = np.load(RES / "selfgen" / f"{tag}.npz")
     model = tag.rsplit("_M", 1)[0].split("_every")[0]
     every = int(tag.split("_every")[1].split("_")[0]) if "_every" in tag else 1
@@ -106,23 +144,29 @@ def summarize(tag, rng):
         if label == "series":
             dr = (W @ drift) / W.sum(1)
             out["se_series"] = {"nem_q": round(float(nq.std()), 4), "drift": round(float(dr.std()), 4)}
+    # exploratory: where the self-generated (and the real) target falls in the first origin's own predictive;
+    # a uniform PIT (variance 1/12, 20% outside the 10-90% band) is what coherence (calibration) needs
+    F = first_cdfs(model, every)
+    ws = G.windows(every)
+    out["exploratory"] = {"pit_self": pit_summary([[F[i](y) for y in z["draws"][i, :, -1]] for i in range(len(F))]),
+                          "pit_real": pit_summary([F[i](ws[i]["y"]) for i in range(len(F))])}
     return out
 
 
 def main():
     tags = sys.argv[1:] or sorted(f.stem for f in (RES / "selfgen").glob("*.npz"))
-    rng = np.random.default_rng(0)
     path = RES / "selfgen_summary.json"
     allres = json.loads(path.read_text()) if path.exists() else {}
     for tag in tags:
-        s = summarize(tag, rng)
+        s = summarize(tag)
         allres[tag] = s
         e, c = s["est"], s["ci_series"]
         print(f"{tag:28s} NEM_Q {e['nem_q']:+.3f} [{c['nem_q'][0]:+.3f}, {c['nem_q'][1]:+.3f}]  "
               f"NEM_real {e['nem_real']:+.3f}  real-Q {e['real_minus_q']:+.3f} [{c['real_minus_q'][0]:+.3f}, "
               f"{c['real_minus_q'][1]:+.3f}]  drift {e['drift']:+.4f} [{c['drift'][0]:+.4f}, {c['drift'][1]:+.4f}]  "
               f"beta_Q {e['beta_q']:+.3f}  Fcal_Q {e['fcal_q']:.3f}  ({s['windows']} x {s['paths']}, "
-              f"{s['seconds']:.0f} s)", flush=True)
+              f"{s['seconds']:.0f} s)  self-PIT outside 10-90%: {s['exploratory']['pit_self']['outside_10_90']:.3f}, "
+              f"real {s['exploratory']['pit_real']['outside_10_90']:.3f}", flush=True)
     path.write_text(json.dumps(allres, indent=1))
 
 
