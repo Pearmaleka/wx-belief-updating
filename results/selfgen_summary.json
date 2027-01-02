@@ -1832,5 +1832,127 @@
    },
    "configs_positive": 14
   }
+ },
+ "auto-ets_M4": {
+  "model": "auto-ets",
+  "windows": 1264,
+  "paths": 4,
+  "seconds": 10941.36539554596,
+  "first_belief_gap": 2.873952350213038e-06,
+  "thresholds_below_tied_lowest_quantile": 0,
+  "est": {
+   "nem_q": 0.1436,
+   "nem_real": 0.0038,
+   "drift": -0.0102,
+   "beta_q": -0.042,
+   "fcal_q": 1.0475,
+   "real_minus_q": -0.1397
+  },
+  "ci_series": {
+   "nem_q": [
+    0.088,
+    0.2152
+   ],
+   "nem_real": [
+    -0.1176,
+    0.1475
+   ],
+   "real_minus_q": [
+    -0.2483,
+    -0.0227
+   ],
+   "drift": [
+    -0.0202,
+    -0.0006
+   ],
+   "beta_q": [
+    -0.0716,
+    -0.0129
+   ],
+   "fcal_q": [
+    1.0042,
+    1.0924
+   ]
+  },
+  "se_series": {
+   "nem_q": 0.0322,
+   "drift": 0.0049
+  },
+  "ci_config": {
+   "nem_q": [
+    0.0646,
+    0.2674
+   ],
+   "nem_real": [
+    -0.1496,
+    0.256
+   ],
+   "real_minus_q": [
+    -0.2837,
+    0.0509
+   ],
+   "drift": [
+    -0.0202,
+    -0.0012
+   ],
+   "beta_q": [
+    -0.087,
+    -0.0115
+   ],
+   "fcal_q": [
+    1.0123,
+    1.0881
+   ]
+  },
+  "exploratory": {
+   "pit_self": {
+    "var": 0.0826,
+    "outside_10_90": 0.1974,
+    "mean": 0.4962,
+    "below_10": 0.0943,
+    "above_90": 0.103
+   },
+   "pit_real": {
+    "var": 0.0685,
+    "outside_10_90": 0.1843,
+    "mean": 0.5021,
+    "below_10": 0.0704,
+    "above_90": 0.1139
+   },
+   "mid_0.1_0.9": {
+    "nem_q": 0.076,
+    "nem_q_ci": [
+     0.0435,
+     0.1111
+    ],
+    "nem_real": -0.0941,
+    "nem_real_ci": [
+     -0.1696,
+     -0.0004
+    ],
+    "steps_kept_q": 0.7679
+   },
+   "configs_nem_q": {
+    "LOOP_SEATTLE/H": 0.0354,
+    "bitbrains_fast_storage/H": 0.1563,
+    "bizitobs_l2c/H": 0.0321,
+    "car_parts/M": 1.0485,
+    "covid_deaths/D": 0.0156,
+    "electricity/H": 1.4025,
+    "ett1/H": 0.0921,
+    "hierarchical_sales/D": -0.0148,
+    "hospital/M": 0.1907,
+    "jena_weather/H": 0.0115,
+    "kdd_cup_2018/H": 0.1433,
+    "m4_monthly/M": 0.5013,
+    "m4_quarterly/Q": 0.0627,
+    "m4_weekly/W": -0.0548,
+    "restaurant/D": 2.445,
+    "saugeenday/D": 0.38,
+    "solar/H": 0.1328,
+    "us_births/D": 0.2322
+   },
+   "configs_positive": 16
+  }
  }
 }

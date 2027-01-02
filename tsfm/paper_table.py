@@ -3,9 +3,9 @@
     python3 -I tsfm/paper_table.py
 
 Columns: real-series NEM with a bootstrap-over-series 95% interval (results/tsfm_clustered.json); on the model's own
-draws, NEM_Q, NEM_Q minus AutoETS's and NEM_Q on beliefs in [0.1, 0.9], each with an interval from one paired
-bootstrap over series (results/selfgen_vs_ets.json); and the share of the model's own targets outside its
-first-origin 10-90% interval (results/selfgen_summary.json).
+draws, NEM_Q and NEM_Q on beliefs in [0.1, 0.9] with their intervals over series (results/selfgen_summary.json, as in
+the appendix table), NEM_Q minus AutoETS's from a paired bootstrap over series (results/selfgen_vs_ets.json), and the
+share of the model's own targets outside its first-origin 10-90% interval (results/selfgen_summary.json).
 """
 
 import json
@@ -35,11 +35,12 @@ def main():
             print("\\midrule")
             continue
         name, rkey, tag = row
-        r, v = real[rkey], vs["auto-ets" if rkey == "auto-ets" else tag]
-        out = summ[tag]["exploratory"]["pit_self"]["outside_10_90"]
-        minus = "--" if rkey == "auto-ets" else ci(v["minus_ets"], v["minus_ets_ci"])
-        cells = [ci(r["nem"], r["ci_series"]), ci(v["nem_q"], v["ci"]), minus, ci(v["mid"], v["mid_ci"]),
-                 f"{100 * out:.0f}\\%"]
+        r, q, x = real[rkey], summ[tag], summ[tag]["exploratory"]
+        mid, out = x["mid_0.1_0.9"], x["pit_self"]["outside_10_90"]
+        v = vs[tag] if rkey != "auto-ets" else None
+        minus = "--" if v is None else ci(v["minus_ets"], v["minus_ets_ci"])
+        cells = [ci(r["nem"], r["ci_series"]), ci(q["est"]["nem_q"], q["ci_series"]["nem_q"]), minus,
+                 ci(mid["nem_q"], mid["nem_q_ci"]), f"{100 * out:.0f}\\%"]
         print(f"{name} & " + " & ".join(cells) + " \\\\")
 
 

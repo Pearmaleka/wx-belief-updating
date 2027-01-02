@@ -123,10 +123,13 @@ A second pre-registered test (`tsfm/PLAN-selfgen.md`, results in `tsfm/RESULTS-s
 observation at each origin by a draw from the model's own one-step predictive. Under the model's own measure the
 beliefs are then a martingale whatever the real series, so a coherent forecaster has NEM_Q = 0 and no outcome is
 needed. The random walk's excess vanishes (+0.03, Monte Carlo error 0.013). The TSFMs' does not: NEM_Q is +0.22
-to +0.81, positive in 15-16 of the 18 configurations for four of the five, and as large as on real series for
-Chronos-Bolt and TimesFM-2.5. Only Moirai-2's real-series excess is mostly misspecification (NEM - NEM_Q = +0.54).
-The models' own targets leave their first-origin 10-90% interval in 23-32% of paths instead of 20%, so their
-eight-step forecasts are narrower than their own one-step predictives imply.
+to +0.81, which meets the pre-registered criterion. AutoETS, refitted at every origin, keeps some too (+0.14
+[+0.09, +0.22]): plugging in re-estimated parameters ignores their uncertainty. Against that yardstick (paired,
+`tsfm/selfgen_vs_ets.py`), Chronos-Bolt (+0.23), TiRex (+0.13) and TimesFM-2.5 (+0.66) move more on their own
+streams, also on beliefs between 0.1 and 0.9, where their NEM_Q (+0.17 to +0.26) is about as large as their
+real-series excess there; Chronos-2 and Moirai-2 do not exceed AutoETS, so their real-series excess is mostly
+about the data. The TSFMs' own targets leave their first-origin 10-90% interval in 23-32% of paths (AutoETS and the
+random walk: 20%), so their eight-step forecasts are narrower than their own one-step predictives imply.
 
 ![TSFMs](results/figures/tsfm.png)
 

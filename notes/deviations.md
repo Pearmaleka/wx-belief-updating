@@ -115,3 +115,23 @@ relative rms of 2.3e-5 in T850 and Z500 (at most 0.09 K and 6.4 m2 s-2), about t
 default. So some other dinosaur dot with the X6 algorithm goes wrong on the 5090. A third bisect
 (`gpu/bisect_ops.py`, job 146232) runs every primitive of encode and decode on the 5090 and on the CPU from the
 same inputs to name it.
+
+Third bisect (job 146232): of 17,096 primitive equations (12,945 in encode, 4,151 in decode), each run on the 5090
+and again on the CPU from the 5090's own inputs, three differ by more than 1e-4 of their output: all are dot_general
+equations from `dinosaur/jax_numpy_utils.py` line 149 (`precise_dot`), which dinosaur's vertical interpolation
+between pressure and sigma levels calls under vmap (`vertical_interpolation.linear_interp_with_linear_extrap`):
+one in encode (output 128 x 256, relative rms 2.4e-3) and two in decode (128 x 256 x 37; 3.9e-3 and 1.7e-3). That
+is the accuracy of single-pass bfloat16 (2.35e-3 in the micro test), although the same algorithm is accurate in
+matmuls, einsums and the spherical-harmonic transforms on the same GPU. The other 304 dot_general equations and every
+other primitive (fft, exp, tanh, reduce_sum, ...) agree to at most 3e-7. So on the RTX 5090 with jax 0.12.2, XLA
+computes these batched vector dots, requested with BF16_BF16_F32_X6, at single-pass bfloat16 accuracy; the 3080 Ti
+computes them correctly. Their errors enter the initial state (pressure to sigma) and every decoded output (sigma to
+pressure), which is the lead-0 gap and the extra short-lead error of the first 1.4 degree runs.
+
+Speed with float32 dots on the 5090 (bench in job 146231): 4.07 s per member-day at batch 8, against about 3.0 with
+the default dots, so about 11 min per init and arm of the design (16 members, 10 days), 2.5 times faster than the
+3080 Ti. The 1.4 degree rerun therefore moves back to the 5090 with `--dots f32` (job 146233,
+`gpu/f32dots_then_run.sh`, into `~/ngcm_fp32d`, same design and keys), after the same WeatherBench2 check that the
+earlier candidates failed (Z500 lead-0 distance below 0.002); it chains its own 24 h follow-on jobs and should take
+about 66 h. Job 146215 (3080 Ti, default dots, `~/ngcm_fp32ti`) stays queued as a replication on a second GPU; its
+first inits can be compared with the 5090 rerun init by init.
