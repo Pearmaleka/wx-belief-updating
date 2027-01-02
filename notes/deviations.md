@@ -74,3 +74,9 @@ runs the 1.4 degree rerun into `~/ngcm_fp32b` with the first that matches; the d
 is unchanged. The 2.8 degree rerun continues on the 3080 Ti (job 146157). A first check job (146181) inherited
 `JAX_PLATFORMS=cpu` from the shell that submitted it and ran on the CPU; it was cancelled, and the GPU job scripts now
 unset that variable.
+
+First comparison (2027-01-02 08:55, arms 1, 1.5 and p1.5 of the 2.8 degree rerun, 82 valid days, run in the cluster
+desktop with the commands of `gpu/slurm_fp32_analysis.sh`): full precision moves every excess-movement statistic by
+at most 0.003 against the TF32 runs. T850: 0.185 -> 0.187 (kappa = 1), 0.661 -> 0.664 (1.5), 0.421 -> 0.424 (p1.5);
+kappa 1.5 minus placebo +0.240 in both. Z500: 0.123 -> 0.125, 0.777 -> 0.780, 0.603 -> 0.606; kappa 1.5 minus placebo
++0.176 in both. MSE ratios of full precision to TF32 are 1.000-1.001. The arms 0.75 and 0.5 are still running.
