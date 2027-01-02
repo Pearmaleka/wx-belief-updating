@@ -357,10 +357,14 @@ def main():
                 x = pick(preds, rg)
                 d = Path(a.out) / m
                 d.mkdir(parents=True, exist_ok=True)
-                np.savez_compressed(d / f"{_tag(t)}.npz", x=x, init=str(t), kappa=k, model=a.model, placebo=placebo,
-                                    placebo_shift_days=a.placebo_shift if placebo else 0, numerics=numerics,
-                                    backend=jax.default_backend(), background=not a.no_background,
-                                    vars=np.array([f"{v}{lev}" for v, lev in SAVE]))
+                final = d / f"{_tag(t)}.npz"
+                tmp = final.with_name(final.name + ".tmp")  # written whole, then renamed: a reader never sees half
+                with open(tmp, "wb") as fh:
+                    np.savez_compressed(fh, x=x, init=str(t), kappa=k, model=a.model, placebo=placebo,
+                                        placebo_shift_days=a.placebo_shift if placebo else 0, numerics=numerics,
+                                        backend=jax.default_backend(), background=not a.no_background,
+                                        vars=np.array([f"{v}{lev}" for v, lev in SAVE]))
+                os.replace(tmp, final)
             except Exception:
                 if not placebo:
                     raise
