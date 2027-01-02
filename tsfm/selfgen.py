@@ -96,11 +96,21 @@ def gaussian_rw(frozen):
     return f
 
 
-def model_runner(name):
+def model_runner(name, ws=None):
     """f(contexts, ids) -> (n, 8, 9) sorted quantiles, with the same code as the real forecasts."""
     if name in ("rw-frozen", "rw"):
         return gaussian_rw(name == "rw-frozen")
     sys.path.insert(0, str(MONO))
+    if name == "auto-ets":  # exploratory yardstick (PLAN-selfgen.md): refitted at every origin on the last 1024 points
+        from forecast_venv import stats
+
+        def f_ets(ctxs, ids):
+            items = [{"context": np.asarray(x, dtype=np.float64), "future": np.zeros(S), "season": ws[i]["season"]}
+                     for x, i in zip(ctxs, ids, strict=True)]
+            q = stats(items, only=["auto-ets"])["auto-ets"]
+            return np.sort(np.asarray(q, dtype=np.float64).reshape(len(ctxs), S, 9), axis=-1)
+
+        return f_ets
     if name == "moirai-2":
         from forecast_venv import moirai2 as run
     else:
@@ -128,7 +138,7 @@ def main():
     rng = np.random.default_rng(a.seed)
     u = rng.uniform(size=(n * a.every, M, S))[:: a.every]  # the same uniforms for a window at any --every
     u = np.clip(u, 1e-9, 1 - 1e-9)
-    f = model_runner(a.model)
+    f = model_runner(a.model, ws)
 
     ctx = [np.asarray(w["context"][: len(w["context"]) - (S - 1)], dtype=np.float64) for w in ws for _ in range(M)]
     ids = [i for i in range(n) for _ in range(M)]
