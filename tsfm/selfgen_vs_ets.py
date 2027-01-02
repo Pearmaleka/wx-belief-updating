@@ -1,12 +1,14 @@
 """Exploratory: each forecaster's self-generated excess movement against the AutoETS yardstick (tsfm/PLAN-selfgen.md).
 
-AutoETS is refitted at every origin on its own streams, on every 4th window; the other streams are cut to the same
-windows. The uniforms that drive the draws depend only on window, path and step, so every model received the same
+AutoETS is refitted at every origin on its own streams: on every 4th window as pre-registered, and on every window
+as an extension (results/selfgen/auto-ets_M4.npz). The other streams are cut to the same windows. The uniforms
+that drive the draws depend only on window, path and step, so every model received the same
 ones there. Differences are paired over the same resampled series.
 
-    python3 -I tsfm/selfgen_vs_ets.py          # writes results/selfgen_vs_ets.json
+    python3 -I tsfm/selfgen_vs_ets.py [--every 4]   # writes results/selfgen_vs_ets[_every4].json
 """
 
+import argparse
 import json
 import sys
 import zlib
@@ -19,12 +21,15 @@ sys.path.insert(0, str(HERE))
 import selfgen_analyze as SA  # noqa: E402
 
 RES = SA.RES
-EVERY = 4
 TAGS = ["rw-frozen_M4", "rw_M4", "chronos-bolt-small_M4", "chronos-2_M4", "tirex_M4", "timesfm-2.5_M4", "moirai-2_M4"]
 
 
 def main():
-    e = np.load(RES / "selfgen" / f"auto-ets_every{EVERY}_M4.npz")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--every", type=int, default=1)
+    EVERY = ap.parse_args().every
+    suffix = f"_every{EVERY}" if EVERY > 1 else ""
+    e = np.load(RES / "selfgen" / f"auto-ets{suffix}_M4.npz")
     series = np.char.add(np.char.add(e["config"].astype(str), "|"), e["series"].astype(str))
     rng = np.random.default_rng(zlib.crc32(b"selfgen-vs-ets"))
     W = SA.boot_weights(series, rng)
@@ -47,7 +52,7 @@ def main():
         out[tag] = {"nem_q": round(est, 4), "ci": SA.ci(b), "minus_ets": round(est - ets, 4),
                     "minus_ets_ci": SA.ci(b - ets_b)}
         print(f"{tag:22s} NEM_Q {est:+.3f} {out[tag]['ci']}  minus AutoETS {est - ets:+.3f} {out[tag]['minus_ets_ci']}")
-    (RES / "selfgen_vs_ets.json").write_text(json.dumps(out, indent=1))
+    (RES / f"selfgen_vs_ets{suffix}.json").write_text(json.dumps(out, indent=1))
 
 
 if __name__ == "__main__":
