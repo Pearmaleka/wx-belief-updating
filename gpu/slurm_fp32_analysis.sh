@@ -5,6 +5,7 @@
 #   - experiments/numerics_compare.py: the first RTX 5090 runs (~/ngcm_kappa) against the rerun (R14), arm by arm;
 #   - experiments/kappa_analysis.py on R14 (all tables of Section 5, paired with WB2's saved terms);
 #   - experiments/decompose.py (exact split) on R14;
+#   - experiments/wb2_gap.py on R14 at kappa 1 for 11-16 January 2020 (the inits of the paper's numerics table);
 #   - where the 2.8 deg rerun has files, the same three on ~/ngcm28_fp32 (arms from ARMS28, default 1 1.5 p1.5).
 # Environment (sbatch --export=ALL,NAME=value,...):
 #   R14    the 1.4 deg rerun root (default ~/ngcm_fp32d, the RTX 5090 with float32 dots, notes/deviations.md entry 6);
@@ -43,6 +44,11 @@ for var in temperature850 geopotential500; do
     echo "== exact split, rerun 1.4 deg, $var"
     python experiments/decompose.py --kappa-var "$var" --runs "$R14" --arms "${arms[@]}" \
       --out "results/decompose_${var}_${TAG14}_14.json"
+    if [ -f "$R14/1/20200116.npz" ]; then
+      echo "== rerun against WeatherBench2 on the six inits of the numerics table (11-16 January), $var"
+      python experiments/wb2_gap.py --runs "$R14/1" --var "$var" --start 2020-01-11 --end 2020-01-16 --lead-days 2 \
+        --out "results/wb2_gap_${TAG14}_${var}.json"
+    fi
   fi
   if [ "${DO28:-1}" != 0 ] && compgen -G "$HOME/ngcm28_fp32/1/*.npz" > /dev/null; then
     echo "== 2.8 deg: TF32 vs full precision, kappa analysis and exact split, $var, arms ${arms28[*]}"
