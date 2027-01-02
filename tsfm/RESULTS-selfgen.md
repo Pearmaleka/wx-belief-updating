@@ -43,5 +43,12 @@ own 8-step forecast at the first origin. Coherence gives 20%. On real data the s
   forecasts are narrower than their own iterated one-step predictives imply, and Moirai-2's are also lower.
 - **Breadth across datasets.** NEM_Q > 0 in 15-16 of 18 datasets for Chronos-Bolt, Chronos-2, TiRex and
   TimesFM-2.5, and in 11 of 18 for Moirai-2. For comparison, the real-data gap to AutoETS appears in 9-12 of 18.
-- **Still to run:** the Chronos-3-small arm with 103 quantile levels, which tests the tail rule, and the AutoETS
-  yardstick.
+- **AutoETS yardstick (pre-registered as exploratory).** AutoETS refitted at every origin on its own streams, every
+  4th window (316 x 4 paths): NEM_Q +0.13 [+0.05, +0.21], while its real NEM on the same windows is -0.08. Plugging
+  in re-estimated parameters ignores their uncertainty, so refitting alone creates some incoherence; the random walk,
+  which re-estimates only a scale from 1000 points, has +0.03. Paired against AutoETS on the same windows and
+  uniforms (`tsfm/selfgen_vs_ets.py --every 4`): Chronos-Bolt +0.32 [+0.08, +0.60], TimesFM-2.5 +0.59 [+0.26, +1.08]
+  and Moirai-2 +0.35 [+0.08, +0.75] exceed it; Chronos-2 +0.09 [-0.11, +0.33] and TiRex +0.14 [-0.02, +0.33] do not
+  clearly. AutoETS's own targets leave its first-origin 10-90% interval in 19% of paths, so the horizon
+  inconsistency is the TSFMs' own. An all-window AutoETS run is in progress.
+- **Still to run:** the Chronos-3-small arm with 103 quantile levels, which tests the tail rule.
