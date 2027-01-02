@@ -80,3 +80,18 @@ desktop with the commands of `gpu/slurm_fp32_analysis.sh`): full precision moves
 at most 0.003 against the TF32 runs. T850: 0.185 -> 0.187 (kappa = 1), 0.661 -> 0.664 (1.5), 0.421 -> 0.424 (p1.5);
 kappa 1.5 minus placebo +0.240 in both. Z500: 0.123 -> 0.125, 0.777 -> 0.780, 0.603 -> 0.606; kappa 1.5 minus placebo
 +0.176 in both. MSE ratios of full precision to TF32 are 1.000-1.001. The arms 0.75 and 0.5 are still running.
+
+Precision check on the RTX 5090 (job 146195, 2027-01-02, `gpu/precision_then_run.sh`): no candidate setting
+matched WeatherBench2. The Z500 lead-0 distance was 0.0349 with `--matmul-precision highest`, 0.0349 with
+`NVIDIA_TF32_OVERRIDE=0`, 0.0356 without Triton GEMM fusion, 0.0350 without command buffers, 0.0351 with Fourier
+transforms as matmuls and 0.0356 with all of these, against 0.0001 on the 3080 Ti; so no production run started.
+The matmul micro-check on the same GPU gave full float32 products at `highest` (relative error 1.5e-6 for a @ b,
+4.8e-7 for einsum, against 3.3e-4 at `high`). The 5090's lead-0 discrepancy is therefore not a matmul-precision
+effect, and "TF32" is the wrong name for it: the first 1.4 degree runs differ from WeatherBench2 because of the GPU
+they ran on, for a reason not yet found. What is known: on the 5090 the gap is the same at every precision setting
+tried; on the 3080 Ti with `highest` and on CPU it is absent; at 2.8 degrees, TF32 against `highest` on the 3080 Ti
+changes nothing that matters (entry above). Next steps: the 1.4 degree rerun moves to the 3080 Ti queue (job 146215,
+`bash gpu/slurm_fp32_rerun.sh 14ti`, into `~/ngcm_fp32ti`, same design, about 27 min per init and arm, after the
+2.8 degree job); the redundant follow-on of the 2.8 degree job (146178) was cancelled to make room under the
+two-submitted-jobs limit. A stage-by-stage lead-0 bisect between the 5090 and CPU (`gpu/bisect_devices.py`,
+job 146214 and a CPU run in the cluster desktop) looks for the step where the 5090 departs.
